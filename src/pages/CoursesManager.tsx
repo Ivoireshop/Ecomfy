@@ -427,7 +427,7 @@ export default function CoursesManager() {
                   onClick={() => { setSelectedCourse(course); setActiveTab("modules"); }}
                 >
                   <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-4 flex-1">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
                       {course.image_url ? (
                         <img
                           src={course.image_url}
@@ -444,7 +444,7 @@ export default function CoursesManager() {
                         {course.short_description && (
                           <p className="text-sm text-muted-foreground truncate">{course.short_description}</p>
                         )}
-                        <div className="flex items-center gap-3 mt-1">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                           <span className="text-sm font-medium">
                             {course.price > 0 ? `${course.price.toLocaleString()} ${course.currency}` : "Gratuite"}
                           </span>
@@ -457,7 +457,7 @@ export default function CoursesManager() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       <Badge variant={course.is_published ? "default" : "secondary"}>
                         {course.is_published ? "Publiée" : "Brouillon"}
                       </Badge>
@@ -763,7 +763,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
           <div className="space-y-3">
             {enrollments.map((enrollment) => (
               <Card key={enrollment.id}>
-                <CardContent className="py-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <CardContent className="py-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <div className="min-w-0">
                     <div className="font-medium break-words">{enrollment.student_name}</div>
                     <div className="text-sm text-muted-foreground break-all">{enrollment.student_email}</div>
@@ -772,9 +772,9 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-2 md:items-end">
+                  <div className="flex flex-col items-start gap-2 xl:items-end">
                     {getStatusBadge(enrollment.payment_status)}
-                    <div className="flex flex-wrap gap-2 md:justify-end">
+                    <div className="flex flex-wrap gap-2 xl:justify-end">
                       <Button
                         size="sm"
                         variant="outline"

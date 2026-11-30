@@ -332,7 +332,7 @@ export default function StudentCourse() {
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-3xl">{course?.title}</CardTitle>
+                <CardTitle className="text-2xl sm:text-3xl break-words">{course?.title}</CardTitle>
                 <div className="space-y-2 mt-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Progression globale</span>
@@ -342,7 +342,7 @@ export default function StudentCourse() {
                   
                   {calculateOverallProgress() === 100 && (
                     <div className="mt-4 p-4 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <p className="font-semibold text-green-800 dark:text-green-200 flex items-center gap-2">
                             <CheckCircle2 className="h-5 w-5" />
@@ -386,11 +386,12 @@ export default function StudentCourse() {
             {selectedContent ? (
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>{selectedContent.title}</CardTitle>
+                  <div className="flex items-start justify-between gap-3">
+                    <CardTitle className="min-w-0 break-words text-lg sm:text-2xl">{selectedContent.title}</CardTitle>
                     <Button
                       variant="outline"
                       size="sm"
+                      className="shrink-0"
                       onClick={() => setSelectedContent(null)}
                     >
                       Fermer

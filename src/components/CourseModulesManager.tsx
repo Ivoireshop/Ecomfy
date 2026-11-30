@@ -476,13 +476,13 @@ export function CourseModulesManager({ courseId }: CourseModulesManagerProps) {
                           <span className="text-xs text-muted-foreground">(Brouillon)</span>
                         )}
                       </div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="shrink-0 whitespace-nowrap pl-2 text-sm text-muted-foreground">
                         {contents[module.id]?.length || 0} contenu(s)
                       </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="space-y-4">
-                    <div className="flex gap-2 mb-4">
+                    <div className="flex flex-wrap gap-2 mb-4">
                       <Button
                         size="sm"
                         variant="outline"
@@ -525,11 +525,11 @@ export function CourseModulesManager({ courseId }: CourseModulesManagerProps) {
                         {contents[module.id].map((content) => (
                           <div
                             key={content.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
+                            className="flex items-center justify-between gap-2 p-3 border rounded-lg"
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
                               {getContentIcon(content.content_type)}
-                              <span>{content.title}</span>
+                              <span className="min-w-0 break-words">{content.title}</span>
                               {content.duration_minutes && (
                                 <span className="text-xs text-muted-foreground">
                                   ({content.duration_minutes} min)
@@ -539,7 +539,7 @@ export function CourseModulesManager({ courseId }: CourseModulesManagerProps) {
                                 <span className="text-xs text-primary">Obligatoire</span>
                               )}
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex shrink-0 gap-2">
                               <Button
                                 size="sm"
                                 variant="ghost"
