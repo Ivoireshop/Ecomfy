@@ -172,10 +172,10 @@ export function PostCard({
                 <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-200 border-0 text-[10px] font-semibold">🏪 {author.shop_name}</Badge>
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-              <span>@{author.username}</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 mt-0.5">
+              <span className="truncate max-w-full">@{author.username}</span>
               <span aria-hidden>•</span>
-              <span>{timeAgo(post.created_at)}</span>
+              <span className="whitespace-nowrap">{timeAgo(post.created_at)}</span>
               <span aria-hidden>•</span>
               {post.visibility === "public" ? (
                 <Globe className="h-3 w-3" aria-label="Public" />

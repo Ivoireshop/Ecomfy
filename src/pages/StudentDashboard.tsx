@@ -216,7 +216,9 @@ export default function StudentDashboard() {
             <p className="text-xs md:text-sm text-slate-300 max-w-2xl leading-relaxed">
               {accesses.length > 0
                 ? "Reprenez vos formations là où vous vous êtes arrêté et décrochez vos certificats."
-                : "Vous n'avez pas encore de formation débloquée. Inscrivez-vous à une formation ci-dessous ou suivez les tutoriels gratuits de l'Académie."}
+                : catalogue.length > 0
+                  ? "Vous n'avez pas encore de formation débloquée. Inscrivez-vous à une formation ci-dessous ou suivez les tutoriels gratuits de l'Académie."
+                  : "Vous n'avez pas encore de formation débloquée. Suivez les tutoriels gratuits de l'Académie en attendant les prochaines formations."}
             </p>
           </div>
 
