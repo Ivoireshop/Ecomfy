@@ -1803,12 +1803,12 @@ const ProductView = () => {
             )}
 
             {/* Price */}
-            <div className="flex items-end gap-3 pb-2 border-b border-gray-100">
-              <span className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight" style={{ color: primaryColor }}>
+            <div className="flex flex-wrap items-end gap-x-3 pb-2 border-b border-gray-100">
+              <span className="whitespace-nowrap text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-black tracking-tight" style={{ color: primaryColor }}>
                 {formatPrice(product.price)} FCFA
               </span>
               {product.compare_at_price && product.compare_at_price > product.price && (
-                <span className="text-lg sm:text-xl text-gray-400 line-through font-medium mb-1">
+                <span className="whitespace-nowrap text-lg sm:text-xl text-gray-400 line-through font-medium mb-1">
                   {formatPrice(product.compare_at_price)} FCFA
                 </span>
               )}

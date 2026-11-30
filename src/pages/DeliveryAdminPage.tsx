@@ -264,9 +264,9 @@ export default function DeliveryAdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 font-sans [color-scheme:dark]">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <div className="flex flex-col gap-4 border-b border-slate-800 pb-5">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold uppercase">
               <ShieldCheck className="w-4 h-4" /> Espace Fondation — Vérification Ecomfy Livraison
@@ -276,7 +276,7 @@ export default function DeliveryAdminPage() {
               Contrôle humain des pièces d'identité, des selfies et des permis. Chaque décision est journalisée par le serveur et notifiée au candidat.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <DeliveryNotificationBell onNew={() => void fetchApplications()} />
             <Button asChild variant="outline" size="sm" className="bg-slate-900 hover:text-white border-slate-800 text-slate-300 hover:bg-slate-900">
               <Link to="/delivery-admin/operations"><BarChart3 className="w-4 h-4 mr-2" /> Opérations</Link>
@@ -296,7 +296,7 @@ export default function DeliveryAdminPage() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as TabKey)} className="w-full sm:w-auto">
             <TabsList className="bg-slate-900 border border-slate-800 p-1 flex-wrap h-auto text-slate-300">
               {tabs.map((t) => (
@@ -307,7 +307,7 @@ export default function DeliveryAdminPage() {
             </TabsList>
           </Tabs>
 
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full lg:w-72">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
             <Input
               aria-label="Rechercher un dossier"
@@ -331,7 +331,7 @@ export default function DeliveryAdminPage() {
             Aucune candidature pour ce filtre.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {applications.map((app) => {
               const drivers = app.drivers ?? [];
               const approved = drivers.filter((d) => d.verification_status === "approved").length;

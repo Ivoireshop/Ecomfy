@@ -281,14 +281,14 @@ export default function AffiliateSpace() {
           </Card>
 
           {/* Stats Overview Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="border-slate-200 bg-white">
               <CardContent className="p-4 space-y-1">
                 <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
                   <span>Total Gagné</span>
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
                 </div>
-                <div className="text-lg md:text-2xl font-bold text-slate-900">
+                <div className="whitespace-nowrap text-lg xl:text-2xl font-bold text-slate-900">
                   {stats ? formatCurrency(stats.totalEarned) : "—"}
                 </div>
                 <p className="text-[11px] text-slate-400">Cumul historique validé</p>
@@ -301,7 +301,7 @@ export default function AffiliateSpace() {
                   <span>En Attente</span>
                   <Clock className="w-4 h-4 text-amber-500" />
                 </div>
-                <div className="text-lg md:text-2xl font-bold text-slate-900">
+                <div className="whitespace-nowrap text-lg xl:text-2xl font-bold text-slate-900">
                   {stats ? formatCurrency(stats.pendingAmount) : "—"}
                 </div>
                 <p className="text-[11px] text-slate-400">En cours de vérification</p>
@@ -314,7 +314,7 @@ export default function AffiliateSpace() {
                   <span>Disponible (Payable)</span>
                   <Wallet className="w-4 h-4 text-blue-600" />
                 </div>
-                <div className="text-lg md:text-2xl font-bold text-emerald-600">
+                <div className="whitespace-nowrap text-lg xl:text-2xl font-bold text-emerald-600">
                   {stats ? formatCurrency(stats.payableAmount) : "—"}
                 </div>
                 <div className="flex items-center gap-1 text-[11px] text-slate-500">
@@ -337,7 +337,7 @@ export default function AffiliateSpace() {
                   <span>Déjà Payé</span>
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
                 </div>
-                <div className="text-lg md:text-2xl font-bold text-slate-900">
+                <div className="whitespace-nowrap text-lg xl:text-2xl font-bold text-slate-900">
                   {stats ? formatCurrency(stats.paidAmount) : "—"}
                 </div>
                 <p className="text-[11px] text-slate-400">Versé par Ecomfy</p>
@@ -441,14 +441,14 @@ export default function AffiliateSpace() {
                         </div>
                       )}
 
-                      <div className="pt-2 flex items-center justify-between">
+                      <div className="pt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-xs text-slate-500 flex items-center gap-1">
                           <PhoneCall className="w-3.5 h-3.5 text-emerald-600" /> Vos coordonnées restent confidentielles et sécurisées.
                         </div>
                         <Button
                           type="submit"
                           disabled={isSavingMethod}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                          className="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
                         >
                           {isSavingMethod ? "Enregistrement..." : "Enregistrer le moyen de paiement"}
                         </Button>

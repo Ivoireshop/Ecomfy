@@ -339,7 +339,7 @@ const Library = () => {
                 <p>Aucune image générée pour le moment</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-4">
                 {images.map((image) => (
                   <div key={image.id} className="bg-card rounded-lg overflow-hidden shadow-lg border">
                     <img 
@@ -414,18 +414,20 @@ const Library = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="flex-1"
+                            className="min-w-0 flex-1 px-2"
                             onClick={() => handleDownload(
                               image.image_url, 
                               `${toFileName(getMediaTitle(image.product_details), 'image')}.png`
                             )}
                           >
-                            <Download className="h-4 w-4 mr-1" />
-                            Original
+                            <Download className="h-4 w-4 mr-1 shrink-0" />
+                            <span className="truncate">Original</span>
                           </Button>
                           <Button
                             size="sm"
                             variant="destructive"
+                            className="shrink-0"
+                            aria-label="Supprimer l'image"
                             onClick={() => {
                               setDeleteId(image.id);
                               setDeleteType("image");

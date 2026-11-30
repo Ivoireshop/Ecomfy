@@ -249,6 +249,27 @@ export default function ConnectUsPage() {
         />
 
         <div className="flex-1 min-w-0">
+          {/* Sur mobile, la barre latérale est masquée : les rubriques absentes de la barre du bas restent accessibles ici. */}
+          <nav className="md:hidden no-scrollbar -mx-3 mb-3 flex gap-2 overflow-x-auto px-3" aria-label="Autres rubriques ConnectUs">
+            {([
+              { tab: "following", label: "Abonnements" },
+              { tab: "stories", label: "Stories (24 h)" },
+              { tab: "marketplace", label: "Social commerce" },
+              { tab: "business", label: "Mes statistiques" },
+            ] as const).map(({ tab, label }) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => goToTab(tab)}
+                aria-current={activeTab === tab ? "page" : undefined}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-[11px] font-bold ${
+                  activeTab === tab ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
           {loading ? (
             <ConnectUsFeedSkeleton />
           ) : loadError && posts.length === 0 && activeTab === "feed" ? (

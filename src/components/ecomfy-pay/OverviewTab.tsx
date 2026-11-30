@@ -185,7 +185,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       </div>
 
       {/* Raccourcis d'actions & Statut du compte */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-[#0E7C66]/10 text-[#0E7C66] rounded-xl">

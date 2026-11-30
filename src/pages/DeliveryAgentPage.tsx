@@ -188,7 +188,7 @@ export default function DeliveryAgentPage() {
   const done = visits.filter((v) => v.status === "completed" || v.status === "cancelled");
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 [color-scheme:dark]">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-5">
           <div>

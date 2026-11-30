@@ -466,7 +466,7 @@ export function ShopStatistics({ ordersShopId, ordersRevision, products, primary
         </div>
       )}
       {/* Header & Period Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-space font-bold text-slate-900 tracking-tight">Analytiques Détaillées</h2>
           <div className="flex items-center gap-2 mt-1">
@@ -492,7 +492,7 @@ export function ShopStatistics({ ordersShopId, ordersRevision, products, primary
             <button
               key={p.id}
               onClick={() => setPeriod(p.id as any)}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`whitespace-nowrap px-3 sm:px-4 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 period === p.id 
                   ? "bg-white text-slate-900 shadow-sm" 
                   : "text-slate-500 hover:text-slate-700"
@@ -505,7 +505,7 @@ export function ShopStatistics({ ordersShopId, ordersRevision, products, primary
       </div>
 
       {/* KPI Row - Modern UI */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Revenue KPI (Accentuated) */}
         <div className="col-span-1 rounded-2xl p-6 text-white relative overflow-hidden shadow-lg" style={{ backgroundColor: primaryColor }}>
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10" />

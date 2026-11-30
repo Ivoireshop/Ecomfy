@@ -393,13 +393,13 @@ export default function SubscriptionPlansAdmin() {
 
   return (
     <div className="container max-w-6xl mx-auto p-4 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/founder-dashboard")} aria-label="Retour"><ArrowLeft className="h-5 w-5" /></Button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">Abonnements & commissions</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold">Abonnements & commissions</h1>
           <p className="text-sm text-muted-foreground">Grilles tarifaires, boutiques incluses par abonnement et commission des boutiques non couvertes.</p>
         </div>
-        <Button variant="outline" onClick={() => { void refetchPlans(); void refetchSettings(); void loadOverview(); }} disabled={loading}>
+        <Button variant="outline" className="w-full sm:w-auto" onClick={() => { void refetchPlans(); void refetchSettings(); void loadOverview(); }} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} /> Actualiser
         </Button>
       </div>

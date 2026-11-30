@@ -270,14 +270,14 @@ export function FounderAffiliateAdmin() {
       </div>
 
       {/* Global Overview KPI Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <Card className="border-slate-200 bg-white">
           <CardContent className="p-4 space-y-1">
             <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
               <span>Affiliés Totaux / Actifs</span>
               <Users className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-xl md:text-2xl font-extrabold text-slate-900">
+            <div className="whitespace-nowrap text-xl md:text-2xl font-extrabold text-slate-900">
               {overview.totalAffiliates} <span className="text-xs font-semibold text-emerald-600">({overview.activeAffiliates} actifs)</span>
             </div>
             <p className="text-[11px] text-slate-400">{overview.totalReferredUsers} clients référés au total</p>
@@ -290,7 +290,7 @@ export function FounderAffiliateAdmin() {
               <span>Abonnements Générés</span>
               <TrendingUp className="w-4 h-4 text-blue-600" />
             </div>
-            <div className="text-xl md:text-2xl font-extrabold text-slate-900">
+            <div className="whitespace-nowrap text-xl md:text-2xl font-extrabold text-slate-900">
               {overview.totalSubscriptionsCount}
             </div>
             <p className="text-[11px] text-slate-400">Souscriptions payées via affiliation</p>
@@ -303,7 +303,7 @@ export function FounderAffiliateAdmin() {
               <span>Montant Disponible à Payer</span>
               <Wallet className="w-4 h-4 text-amber-500" />
             </div>
-            <div className="text-xl md:text-2xl font-extrabold text-amber-600">
+            <div className="whitespace-nowrap text-xl md:text-2xl font-extrabold text-amber-600">
               {formatCurrency(overview.remainingPayableAmount)}
             </div>
             <p className="text-[11px] text-slate-400">Commissions validées dues aux affiliés</p>
@@ -316,7 +316,7 @@ export function FounderAffiliateAdmin() {
               <span>Total Payé aux Affiliés</span>
               <CheckCircle className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-xl md:text-2xl font-extrabold text-emerald-700">
+            <div className="whitespace-nowrap text-xl md:text-2xl font-extrabold text-emerald-700">
               {formatCurrency(overview.totalPaidAmount)}
             </div>
             <p className="text-[11px] text-slate-400">Versements manuels confirmés</p>

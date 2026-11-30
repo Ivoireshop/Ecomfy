@@ -33,8 +33,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
@@ -44,7 +44,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
           {["ALL", "SUCCEEDED", "PENDING", "FAILED"].map((st) => (
             <Button
               key={st}

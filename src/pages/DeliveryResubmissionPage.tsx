@@ -140,7 +140,7 @@ export default function DeliveryResubmissionPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center [color-scheme:dark]">
         <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin" />
       </div>
     );
@@ -148,7 +148,7 @@ export default function DeliveryResubmissionPage() {
 
   if (!company) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 [color-scheme:dark]">
         <p className="text-slate-400">Aucun dossier trouvé pour resoumission.</p>
       </div>
     );
@@ -160,7 +160,7 @@ export default function DeliveryResubmissionPage() {
   const inputCls = "bg-slate-950 border-slate-800 text-white text-xs";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-4 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-4 sm:px-6 lg:px-8 font-sans [color-scheme:dark]">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <Button variant="ghost" onClick={() => navigate("/delivery/status")} className="text-slate-400 hover:text-white">

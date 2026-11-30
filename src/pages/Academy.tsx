@@ -334,15 +334,15 @@ export default function Academy() {
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <Button
                 onClick={() => navigate("/student")}
-                className="rounded-full bg-white text-[#0E7C66] hover:bg-emerald-50 font-bold text-xs gap-2 px-5 py-2.5 shadow-xl"
+                className="h-auto min-h-10 max-w-full whitespace-normal rounded-full bg-white text-[#0E7C66] hover:bg-emerald-50 font-bold text-xs gap-2 px-5 py-2.5 shadow-xl"
               >
-                <GraduationCap className="w-4 h-4 text-[#0E7C66]" />
+                <GraduationCap className="w-4 h-4 shrink-0 text-[#0E7C66]" />
                 <span>Mon Espace Étudiant LMS (Formations VIP & Achetées)</span>
               </Button>
             </div>
 
             {/* Progression & Stats Quick Bar */}
-            <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="pt-4 grid grid-cols-1 xl:grid-cols-3 gap-3">
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 flex items-center gap-3 border border-white/10">
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0">
                   <BookOpen className="w-5 h-5" />
@@ -465,9 +465,9 @@ export default function Academy() {
         )}
 
         {/* Filter & Search Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
           {/* Categories Tab Buttons */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 sm:pb-0 scrollbar-none">
+          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto">
             <button
               onClick={() => setSelectedCategory("all")}
               className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
@@ -656,7 +656,7 @@ export default function Academy() {
                     </div>
 
                     {/* Card Actions Footer */}
-                    <div className="p-4 pt-2 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between gap-2 mt-2">
+                    <div className="p-4 pt-2 border-t border-slate-100 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-2 mt-2">
                       <Button
                         variant="ghost"
                         size="sm"

@@ -269,10 +269,10 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
   const selectedSection = config.sections.find((s) => s.id === selectedSectionId);
 
   return (
-    <div className="env-screen flex flex-col h-screen max-h-screen bg-slate-100 overflow-hidden font-inter">
+    <div className="flex flex-col bg-slate-100 font-inter xl:h-[calc(100vh-var(--env-banner-h,0px))] xl:max-h-[calc(100vh-var(--env-banner-h,0px))] xl:overflow-hidden">
       {/* Top Navbar */}
-      <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 z-20">
-        <div className="flex items-center gap-3">
+      <header className="min-h-14 bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 font-space font-bold text-base text-slate-900">
             <LayoutTemplate className="w-5 h-5 text-[#0E7C66]" />
             <span>Éditeur de Page d'accueil</span>
@@ -356,7 +356,7 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
         </div>
 
         {/* Actions Bar (Save Draft, Live Preview, Explicit Publish) */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -446,9 +446,9 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
       </header>
 
       {/* Main Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex flex-col xl:flex-1 xl:flex-row xl:overflow-hidden">
         {/* Left Sidebar: Section List & Section Adder */}
-        <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-y-auto">
+        <aside className="order-1 w-full max-h-80 bg-white border-b border-slate-200 flex flex-col shrink-0 overflow-y-auto xl:order-none xl:w-72 xl:max-h-none xl:border-b-0 xl:border-r">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <span className="font-bold text-xs uppercase tracking-wider text-slate-500">
               Sections de la Page ({config.sections.length})
@@ -481,7 +481,7 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex shrink-0 items-center gap-1 xl:hidden xl:group-hover:flex xl:group-focus-within:flex">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -559,13 +559,13 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
         </aside>
 
         {/* Center Frame: Live Responsive Canvas */}
-        <main className="flex-1 bg-slate-200/70 p-4 md:p-8 flex items-center justify-center overflow-auto relative">
+        <main className="order-3 h-[75vh] bg-slate-200/70 p-3 md:p-6 flex items-center justify-center overflow-auto relative xl:order-none xl:h-auto xl:flex-1 xl:p-8">
           <div
             className={`bg-white shadow-2xl transition-all duration-300 rounded-2xl overflow-hidden border border-slate-300/80 ${
               device === "mobile"
-                ? "w-[375px] max-w-full h-[720px] shrink-0"
+                ? "w-[375px] max-w-full h-full shrink-0 xl:h-[720px]"
                 : device === "tablet"
-                ? "w-[768px] max-w-full h-[850px] shrink-0"
+                ? "w-[768px] max-w-full h-full shrink-0 xl:h-[850px]"
                 : "w-full max-w-5xl h-full"
             }`}
           >
@@ -582,7 +582,7 @@ export const HomepageBuilder: React.FC<HomepageBuilderProps> = ({
 
         {/* Right Sidebar: Section Settings Panel */}
         {selectedSection && (
-          <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-y-auto p-4 space-y-4">
+          <aside className="order-2 w-full bg-white border-b border-slate-200 flex flex-col shrink-0 overflow-y-auto p-4 space-y-4 xl:order-none xl:w-80 xl:border-b-0 xl:border-l">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
                 <Settings2 className="w-4 h-4 text-[#0E7C66]" />

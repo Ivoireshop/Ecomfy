@@ -595,7 +595,7 @@ const FounderDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 p-4 md:p-8 font-inter selection:bg-[#0E7C66] selection:text-white">
+    <div className="min-h-screen bg-[#090D16] text-slate-100 p-4 md:p-8 font-inter [color-scheme:dark] selection:bg-[#0E7C66] selection:text-white">
       <div className="max-w-7xl mx-auto space-y-8">
 
         {/* Top Header Bar */}
@@ -979,7 +979,7 @@ const FounderDashboard = () => {
 
           {/* TAB 0: GOVERNANCE & FOUNDERS MANAGER */}
           <TabsContent value="governance" className="mt-6 space-y-6">
-            <div className="bg-gradient-to-r from-emerald-500/20 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+            <div className="bg-gradient-to-r from-emerald-500/20 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-xl">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
                   <Crown className="w-3.5 h-3.5 text-amber-400" /> Module Officiel Startup SaaS

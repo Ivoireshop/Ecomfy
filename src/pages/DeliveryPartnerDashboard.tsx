@@ -163,7 +163,7 @@ export default function DeliveryPartnerDashboard() {
 
   if (loading && !company) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center [color-scheme:dark]">
         <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin" />
       </div>
     );
@@ -171,7 +171,7 @@ export default function DeliveryPartnerDashboard() {
 
   if (!company) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 [color-scheme:dark]">
         <Card className="max-w-md bg-slate-900 border-slate-800 text-center">
           <CardHeader>
             <CardTitle>Aucun espace livraison actif</CardTitle>
@@ -187,17 +187,17 @@ export default function DeliveryPartnerDashboard() {
   const selectClass = "h-9 rounded-md bg-slate-900 border border-slate-700 text-xs text-slate-200 px-2";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 font-sans [color-scheme:dark]">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+            <div className="shrink-0 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
               <Truck className="w-8 h-8" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-extrabold text-white">{company.company_name}</h1>
                 {company.verification_status === "approved" && company.trust_badge_active ? (
                   <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/40 text-xs">
@@ -209,7 +209,7 @@ export default function DeliveryPartnerDashboard() {
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-2 mt-1">
+              <p className="text-xs text-slate-400 flex flex-wrap items-center gap-x-2 mt-1">
                 <span>{company.city}, {company.country}</span>
                 <span>•</span>
                 <span>{company.drivers_count} {company.drivers_count > 1 ? "livreurs rattachés" : "livreur rattaché"} • {DELIVERY_ROLE_LABELS[company.role]}</span>
@@ -217,7 +217,7 @@ export default function DeliveryPartnerDashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <DeliveryNotificationBell />
             {/* Le dossier (KYC, statut, pièces) appartient au propriétaire : lui seul peut le consulter. */}
             {company.role === "owner" && (

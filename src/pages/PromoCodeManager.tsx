@@ -392,7 +392,7 @@ export default function PromoCodeManager({
         </header>
       )}
 
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className={`max-w-5xl mx-auto space-y-6 ${isEmbedded ? "" : "px-4 pb-8"}`}>
 
         {/* Title Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -436,14 +436,14 @@ export default function PromoCodeManager({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
             {isFounderMode ? (
               <>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("pass_vip")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>👑 Pass VIP (-20%)</span>
                 </Button>
@@ -452,7 +452,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("academy")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>🎓 Academy (-30%)</span>
                 </Button>
@@ -461,7 +461,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("launch_50")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>⚡ Offre Fondateur (-50%)</span>
                 </Button>
@@ -470,7 +470,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("fixed_10k")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>🎁 Réduction -10 000 FCFA</span>
                 </Button>
@@ -481,7 +481,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("welcome")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>🚀 Bienvenue Client (-15%)</span>
                 </Button>
@@ -490,7 +490,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("vip")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>👑 Fidélité VIP (-25%)</span>
                 </Button>
@@ -499,7 +499,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("flash")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>⚡ Vente Flash (-50%)</span>
                 </Button>
@@ -508,7 +508,7 @@ export default function PromoCodeManager({
                   size="sm"
                   variant="secondary"
                   onClick={() => applyPreset("fixed")}
-                  className="rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
+                  className="h-auto min-h-9 whitespace-normal text-left rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 justify-start gap-2"
                 >
                   <span>🎁 -2 000 FCFA dès 8 000</span>
                 </Button>
@@ -519,7 +519,7 @@ export default function PromoCodeManager({
 
         {/* Create Code Card */}
         <Card className="rounded-3xl border-slate-200 shadow-md bg-white p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-slate-100 pb-4">
             <h3 className="font-space font-bold text-base text-slate-900 flex items-center gap-2">
               <Plus className="h-5 w-5 text-[#0E7C66]" />
               <span>
@@ -527,7 +527,7 @@ export default function PromoCodeManager({
               </span>
             </h3>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant={!useCustomCode ? "default" : "outline"}
@@ -704,7 +704,7 @@ export default function PromoCodeManager({
           <Button
             onClick={createPromoCode}
             disabled={isCreating}
-            className="w-full rounded-full bg-[#0E7C66] hover:bg-[#0A6352] text-white font-bold text-xs gap-2 py-3 shadow-lg"
+            className="w-full h-auto min-h-10 whitespace-normal rounded-full bg-[#0E7C66] hover:bg-[#0A6352] text-white font-bold text-xs gap-2 py-3 shadow-lg"
           >
             {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             <span>

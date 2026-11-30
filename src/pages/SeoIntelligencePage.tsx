@@ -275,8 +275,8 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-slate-800 backdrop-blur-xl shadow-2xl space-y-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#0E7C66]/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-2">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge className="bg-[#0E7C66]/20 text-emerald-400 border border-[#0E7C66]/40 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
@@ -697,8 +697,8 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Statut de la connexion</span>
                     <span className="text-sm font-bold text-white flex items-center gap-2">
@@ -739,7 +739,7 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
                       variant={gscConnection.isConnected ? "outline" : "default"}
                       className={gscConnection.isConnected
                         ? "border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-xs px-4 py-2.5 gap-2"
-                        : "bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs px-5 py-2.5 gap-2"}
+                        : "h-auto min-h-10 whitespace-normal bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs px-5 py-2.5 gap-2"}
                     >
                       <Key className="w-4 h-4" />
                       <span>{gscConnection.isConnected ? "Re-connecter Google" : "Connecter Google Search Console"}</span>

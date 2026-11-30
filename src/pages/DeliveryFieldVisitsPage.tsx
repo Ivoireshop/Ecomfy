@@ -110,9 +110,9 @@ export default function DeliveryFieldVisitsPage() {
   const minWhen = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 [color-scheme:dark]">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <Link to="/delivery-admin" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">
               <ArrowLeft className="w-3.5 h-3.5" /> Back-office Livraison
@@ -164,7 +164,7 @@ export default function DeliveryFieldVisitsPage() {
             <UserPlus className="w-5 h-5 text-emerald-400" /> Agents terrain
           </h2>
           <form
-            className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
+            className="grid grid-cols-1 lg:grid-cols-4 gap-2 items-end"
             onSubmit={async (e) => {
               e.preventDefault();
               const ok = await run("agent", () => deliveryService.setFieldAgent(agentForm), "Agent enregistré");

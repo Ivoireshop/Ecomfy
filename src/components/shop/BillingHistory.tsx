@@ -175,7 +175,7 @@ export function BillingHistory({ shopId, shop, orderCount }: BillingHistoryProps
       )}
 
       {/* Summary cards */}
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid lg:grid-cols-3 gap-3">
         <Card className="p-4">
           <div className="text-xs text-muted-foreground mb-1">{subscription.isActive ? "Commission sur vos commandes" : "Commissions facturées"}</div>
           <div className="text-2xl font-bold">{subscription.isActive ? fmt(0) : paidKnown ? fmt(totalBilled) : "—"} <span className="text-sm font-normal text-muted-foreground">FCFA</span></div>

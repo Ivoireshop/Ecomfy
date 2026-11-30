@@ -71,7 +71,7 @@ export function Header() {
             />
           </div>
 
-          <nav className="hidden md:flex items-center gap-3 lg:gap-6 xl:gap-8 flex-nowrap shrink-0 overflow-x-auto no-scrollbar py-1">
+          <nav className="hidden xl:flex items-center gap-6 flex-nowrap shrink-0 overflow-x-auto no-scrollbar py-1">
             {menuItems.map((item) => (
               <a
                 key={item.href}
@@ -92,7 +92,7 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-3 lg:gap-4 shrink-0 whitespace-nowrap">
+          <div className="hidden xl:flex items-center gap-4 shrink-0 whitespace-nowrap">
             <ThemeToggle />
             <LanguageSelector />
             {isAuthenticated && <AICreditsBadge />}
@@ -110,7 +110,7 @@ export function Header() {
           </div>
 
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <div className="flex md:hidden items-center gap-2">
+            <div className="flex xl:hidden items-center gap-2">
               {isAuthenticated && <AICreditsBadge />}
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon">

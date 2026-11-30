@@ -149,7 +149,7 @@ export default function DeliveryAdminFinancePage() {
   const alerts = summary ? summary.premium_expiring_30d + summary.membership_expiring_30d : 0;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 [color-scheme:dark]">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="border-b border-slate-800 pb-5">
           <Link to="/delivery-admin" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">

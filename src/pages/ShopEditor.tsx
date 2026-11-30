@@ -1588,11 +1588,11 @@ const ShopEditor = () => {
               <h2 className="text-xl font-bold">Boutique</h2>
               <Card className="p-6 space-y-5">
                 <h3 className="font-bold text-lg flex items-center gap-2"><ImageIcon className="h-5 w-5" /> Identité visuelle</h3>
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-3">
                     <Label>Logo</Label>
                     <div className="flex items-center gap-4">
-                      <div className="h-20 w-36 rounded-2xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30 p-1.5">
+                      <div className="shrink-0 h-20 w-36 rounded-2xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30 p-1.5">
                         {shop.logo_url ? <img src={shop.logo_url} alt="" className="h-full w-full object-contain" /> : <Store className="h-8 w-8 text-muted-foreground" />}
                       </div>
                       <label className="cursor-pointer">
@@ -1604,7 +1604,7 @@ const ShopEditor = () => {
                   <div className="space-y-3">
                     <Label>Favicon</Label>
                     <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30">
+                      <div className="shrink-0 h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30">
                         {shop.favicon_url ? <img src={shop.favicon_url} alt="" className="h-full w-full object-contain" /> : <Globe className="h-6 w-6 text-muted-foreground" />}
                       </div>
                       <label className="cursor-pointer">
@@ -1627,13 +1627,13 @@ const ShopEditor = () => {
 
                   {/* Mode d'affichage de l'en-tête (Header Display Mode) */}
                   <div className="pt-4 border-t space-y-3 col-span-full">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label className="font-extrabold text-sm flex items-center gap-2">
                         <Store className="h-4 w-4 text-primary" /> Mode d'affichage dans l'en-tête &amp; sur les fiches produits
                       </Label>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">✨ Toutes les pages</span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
                       {[
                         { id: "logo_only", label: "Logo uniquement", desc: "Masque le texte pour éviter tout doublon avec l'image du logo (Recommandé)" },
                         { id: "both", label: "Logo + Nom", desc: "Affiche l'image du logo ET le nom texte à côté" },

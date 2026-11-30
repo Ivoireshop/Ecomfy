@@ -117,7 +117,7 @@ export default function DeliveryAdminFeesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 [color-scheme:dark]">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="border-b border-slate-800 pb-5">
           <Link to="/delivery-admin" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">
@@ -189,7 +189,7 @@ export default function DeliveryAdminFeesPage() {
             </p>
             {plans.length === 0 && <p className="text-xs text-slate-500">Aucune formule : la souscription est désactivée.</p>}
             {plans.map((pl, i) => (
-              <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
+              <div key={i} className="grid grid-cols-2 lg:grid-cols-6 gap-2 items-end">
                 <div className="space-y-1">
                   <Label htmlFor={`pl-code-${i}`} className="text-xs text-slate-300">Code</Label>
                   <Input id={`pl-code-${i}`} required minLength={2} maxLength={30} value={pl.code} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} className={field} />
@@ -317,7 +317,7 @@ export default function DeliveryAdminFeesPage() {
 
                   {actionFor?.companyId === c.company_id && (
                     <form
-                      className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end p-3 rounded-lg bg-slate-950 border border-slate-800"
+                      className="grid grid-cols-1 lg:grid-cols-4 gap-2 items-end p-3 rounded-lg bg-slate-950 border border-slate-800"
                       onSubmit={async (e) => {
                         e.preventDefault();
                         const t = actionFor.type;

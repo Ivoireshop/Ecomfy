@@ -136,7 +136,7 @@ export function ProductsTable({
 
       {/* Search & Filters */}
       <Card className="p-3">
-        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
+        <div className="flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-3">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -146,7 +146,7 @@ export function ProductsTable({
               className="pl-10"
             />
           </div>
-          <div className="grid grid-cols-3 md:flex md:flex-row gap-2">
+          <div className="grid grid-cols-3 xl:flex xl:flex-row gap-2">
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ProductStatusFilter)}>
               <SelectTrigger className="h-9 md:w-[140px] text-xs"><SelectValue placeholder="Statut" /></SelectTrigger>
               <SelectContent>
@@ -211,7 +211,7 @@ export function ProductsTable({
       ) : (
         <Card className="overflow-hidden">
           {/* Mobile card list */}
-          <div className="md:hidden divide-y">
+          <div className="lg:hidden divide-y">
             {rows.map((product) => {
               const img = product.product_images?.[0]?.image_url;
               const prodOrders = product.order_count;
@@ -302,7 +302,7 @@ export function ProductsTable({
           </div>
 
           {/* Desktop table */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <Table className="[&_th]:px-2 [&_td]:px-2">
               <TableHeader>
                 <TableRow className="bg-muted/30">

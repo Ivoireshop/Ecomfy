@@ -602,7 +602,7 @@ export default function CorporateGovernance() {
 
       {/* 3. ONGLETS */}
       <Tabs defaultValue="invitations" className="w-full">
-        <TabsList className="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1.5">
+        <TabsList className="h-auto justify-start bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1.5">
           <TabsTrigger value="invitations" className="rounded-xl text-xs font-bold gap-2 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
             <Mail className="w-4 h-4" /> Membres & invitations ({shareholders.length})
           </TabsTrigger>

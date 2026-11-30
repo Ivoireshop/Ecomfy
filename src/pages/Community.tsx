@@ -864,7 +864,7 @@ const Community = () => {
                   value={body}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Message #Général · @ pour mentionner"
+                  placeholder="Message #Général"
                   rows={1}
                   maxLength={COMMUNITY_MAX_BODY}
                   className="flex-1 min-h-[36px] max-h-32 resize-none border-0 focus-visible:ring-0 px-1 py-1.5 bg-transparent"
@@ -879,7 +879,7 @@ const Community = () => {
                 </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+            <p className="hidden md:block text-[10px] text-muted-foreground mt-1.5 px-1">
               @ Mentions · Entrée pour envoyer · Maj+Entrée pour saut de ligne
             </p>
           </div>

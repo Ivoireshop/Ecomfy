@@ -246,9 +246,9 @@ const FounderTroubleshooting = () => {
       <div className="max-w-7xl mx-auto space-y-8">
 
         {/* Top Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-2xl relative overflow-hidden">
           <div className="space-y-1 z-10">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-[#0E7C66]/20 text-emerald-400 border border-[#0E7C66]/40 text-xs font-bold px-3 py-1 rounded-full gap-1.5">
                 <Wrench className="h-3.5 w-3.5" />
                 Console Auto-Healing & Diagnostic • Ecomfy
@@ -265,7 +265,7 @@ const FounderTroubleshooting = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 z-10 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 z-10 shrink-0">
             <Button
               onClick={runFullDiagnostics}
               disabled={isChecking}

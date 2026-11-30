@@ -195,8 +195,8 @@ export function ShopSettings({ shop, setShop, onDeleteShop }: ShopSettingsProps)
 
       <div className="flex flex-col lg:flex-row gap-8 items-start">
         {/* Sidebar Navigation */}
-        <div className="w-full lg:w-[280px] shrink-0 sticky top-24">
-          <nav className="flex lg:flex-col overflow-x-auto lg:overflow-x-visible gap-2 pb-4 lg:pb-0 scrollbar-hide">
+        <div className="w-full min-w-0 lg:w-[280px] shrink-0 lg:sticky lg:top-24">
+          <nav className="flex lg:flex-col overflow-x-auto lg:overflow-x-visible gap-2 pb-4 lg:pb-0 no-scrollbar">
             {SETTINGS_NAV.map((item) => {
               const isActive = activeTab === item.id;
               const isDanger = item.id === "danger";

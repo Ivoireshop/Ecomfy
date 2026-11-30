@@ -87,9 +87,9 @@ const PaymentHistory = () => {
 
   const getPaymentMethodIcon = (method: string, provider?: string) => {
     if (method === "card" || method === "bank_card") {
-      return <CreditCard className="h-4 w-4 mr-2" />;
+      return <CreditCard className="h-4 w-4 mr-2 shrink-0" />;
     }
-    return <Smartphone className="h-4 w-4 mr-2" />;
+    return <Smartphone className="h-4 w-4 mr-2 shrink-0" />;
   };
 
   const getPaymentMethodLabel = (method: string, provider?: string) => {
@@ -201,10 +201,10 @@ const PaymentHistory = () => {
       <div className="container mx-auto px-4 py-8">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5" />
+                  <Receipt className="h-5 w-5 shrink-0" />
                   Tous vos paiements
                 </CardTitle>
                 <CardDescription>
@@ -212,14 +212,14 @@ const PaymentHistory = () => {
                 </CardDescription>
               </div>
               {total > 0 && (
-                <Button onClick={exportToCSV} disabled={exporting} variant="outline" className="gap-2">
+                <Button onClick={exportToCSV} disabled={exporting} variant="outline" className="shrink-0 gap-2">
                   {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                   Exporter en CSV
                 </Button>
               )}
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-3 sm:px-6">
             {loading ? (
               <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
             ) : error ? (
@@ -234,7 +234,7 @@ const PaymentHistory = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="whitespace-nowrap">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Date</TableHead>

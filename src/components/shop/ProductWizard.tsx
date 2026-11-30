@@ -229,7 +229,7 @@ export function ProductWizard({
         </div>
         <Progress value={pct} className="h-2 rounded-full overflow-hidden bg-muted/50" />
         
-        <div className="relative pt-4 flex justify-between items-center gap-2 overflow-x-auto hide-scrollbar">
+        <div className="relative pt-4 flex justify-between items-center gap-2 overflow-x-auto overflow-y-hidden no-scrollbar">
           {STEPS.map((s, i) => {
             const isCompleted = i < step;
             const isActive = i === step;
@@ -263,7 +263,7 @@ export function ProductWizard({
       </div>
 
       {/* Step content */}
-      <Card className="p-6 md:p-8 space-y-6 shadow-xl border-white/20 relative overflow-hidden bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/75">
+      <Card className="p-4 sm:p-6 md:p-8 space-y-6 shadow-xl border-white/20 relative overflow-hidden bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/75">
         <div className="flex items-center gap-3 border-b pb-4 mb-2">
           <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
             <Icon className="h-6 w-6" />
@@ -707,7 +707,7 @@ export function ProductWizard({
               type="button"
               onClick={next} 
               disabled={!canNext()} 
-              className="gap-2 h-11 px-8 bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20 transition-transform active:scale-95"
+              className="gap-2 h-11 px-5 sm:px-8 bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20 transition-transform active:scale-95"
             >
               Suivant <ArrowRight className="h-4 w-4" />
             </Button>

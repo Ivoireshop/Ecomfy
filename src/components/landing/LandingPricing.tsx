@@ -163,8 +163,8 @@ export function LandingPricing() {
                   <Button
                     size="lg"
                     className={premium
-                      ? "w-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 hover:opacity-95 text-slate-950 font-extrabold mb-8 shadow-xl transition-all h-12 text-base"
-                      : "w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold mb-8 shadow-lg transition-all h-12 text-base"}
+                      ? "w-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 hover:opacity-95 text-slate-950 font-extrabold mb-8 shadow-xl transition-all h-auto min-h-12 whitespace-normal px-3 text-base"
+                      : "w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold mb-8 shadow-lg transition-all h-auto min-h-12 whitespace-normal px-3 text-base"}
                     onMouseEnter={playHoverSound}
                     onClick={() => { playClickSound(); navigate("/auth"); }}
                   >

@@ -1123,7 +1123,7 @@ export function ShopThemeSettings({ shop, setShop }: ShopThemeSettingsProps) {
                 </div>
                 <div className="space-y-1.5 pt-2 border-t">
                   <Label className="text-xs font-semibold">Nombre de colonnes de produits (Desktop)</Label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {[3, 4, 5].map(n => (
                       <button key={n} type="button" onClick={() => updateThemeConfig("products_per_row", n)}
                         className={`px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${(themeConfig.products_per_row || 4) === n ? "border-primary bg-primary/5 text-primary font-bold" : "border-muted text-muted-foreground"}`}>

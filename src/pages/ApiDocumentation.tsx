@@ -300,13 +300,13 @@ const ApiDocumentation = () => {
       
       {/* Top Header Navigation */}
       <header className="env-sticky sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button variant="ghost" size="sm" onClick={() => navigate("/docs")} className="text-slate-400 hover:text-white text-xs gap-1.5">
               <ArrowLeft className="w-4 h-4" />
               <span>Documentation</span>
             </Button>
-            <span className="text-slate-700">|</span>
+            <span className="hidden sm:inline text-slate-700">|</span>
             <div className="flex items-center gap-2">
               <Code className="w-5 h-5 text-emerald-400" />
               <h1 className="font-space font-extrabold text-lg md:text-xl text-white">Console Développeur API</h1>
@@ -352,7 +352,7 @@ const ApiDocumentation = () => {
 
         {/* Console Operational Tabs */}
         <Tabs defaultValue="api-keys" className="space-y-6">
-          <TabsList className="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1">
+          <TabsList className="h-auto justify-start bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1">
             <TabsTrigger value="api-keys" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <Key className="h-4 w-4" />
               <span>Clés API ({apiKeys.length})</span>

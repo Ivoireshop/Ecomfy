@@ -522,7 +522,7 @@ export const KycVerificationTab: React.FC<KycVerificationTabProps> = ({
               <Button
                 type="submit"
                 disabled={submitting || uploading || evaluatingKyc}
-                className="w-full bg-[#0E7C66] hover:bg-[#0A5C4C] text-white font-extrabold rounded-2xl h-12 text-sm shadow-md gap-2"
+                className="w-full bg-[#0E7C66] hover:bg-[#0A5C4C] text-white font-extrabold rounded-2xl h-auto min-h-12 whitespace-normal px-3 text-sm shadow-md gap-2"
               >
                 {submitting || evaluatingKyc ? (
                   <>

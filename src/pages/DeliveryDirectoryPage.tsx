@@ -5,7 +5,7 @@ import DeliveryDirectoryBrowser from "@/components/delivery/DeliveryDirectoryBro
 /** Répertoire des structures de livraison et des livreurs indépendants vérifiés (cahier des charges §2). */
 export default function DeliveryDirectoryPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8 [color-scheme:dark]">
       <div className="max-w-4xl mx-auto space-y-5">
         <div className="border-b border-slate-800 pb-5">
           <Link to="/shop-manager" className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">

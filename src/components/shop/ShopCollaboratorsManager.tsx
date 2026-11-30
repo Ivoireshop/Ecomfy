@@ -367,9 +367,9 @@ export function ShopCollaboratorsManager({ shopId, shopName }: Props) {
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="text-sm font-semibold text-foreground">Permissions attribuées</Label>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="text-xs text-muted-foreground font-medium">{roles.length} / {ALL_ROLES.length} sélectionnée(s)</span>
                     <Button
                       type="button"

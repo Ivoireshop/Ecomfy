@@ -96,7 +96,7 @@ export function ShopOverview({ summary, productCount, onViewAllOrders, isRestric
       </div>
 
       {/* Main KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <PeriodCard label="Aujourd'hui" count={periods.today.count} total={periods.today.total} accentClass="text-[#0E7C66]" bgIconClass="bg-[#0E7C66]/10" Icon={TrendingUp} />
         <PeriodCard label="Hier" count={periods.yesterday.count} total={periods.yesterday.total} accentClass="text-blue-600" bgIconClass="bg-blue-100" Icon={ShoppingCart} />
         <PeriodCard label="Cette semaine" count={periods.week.count} total={periods.week.total} accentClass="text-[#F7C04A]" bgIconClass="bg-[#F7C04A]/20" Icon={DollarSign} />

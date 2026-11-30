@@ -16,10 +16,11 @@
     overflow-wrap: break-word;
     word-wrap: break-word;
   }
-  /* Long unbroken tokens (URLs, IDs, emails) wrap instead of pushing layout */
-  p, span, li, a, h1, h2, h3, h4, h5, h6, label, button, td, th, div {
+  /* Seuls les jetons techniques peuvent être coupés n'importe où. Ailleurs, `anywhere` réduit la largeur minimale
+     à un caractère et écrase les colonnes (tableaux, flex) lettre par lettre : on hérite de break-word du body.
+     Pour une URL ou un e-mail long, utiliser `break-all` ou `.overflow-wrap-anywhere` sur l'élément. */
+  code {
     overflow-wrap: anywhere;
-    word-break: break-word;
   }
   /* Media never overflows its container */
   img, video, canvas, svg, iframe {
@@ -43,6 +44,13 @@
 }
 
 @layer utilities {
+  /* Barres d'onglets et menus défilants : le défilement reste possible, la barre est masquée. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   .overflow-wrap-anywhere {
     overflow-wrap: anywhere;
     word-break: break-word;

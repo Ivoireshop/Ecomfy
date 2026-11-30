@@ -131,13 +131,13 @@ export default function ShopPaymentControl() {
 
   return (
     <div className="container max-w-6xl mx-auto p-4 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/founder")}><ArrowLeft className="h-5 w-5" /></Button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">Contrôle de paiement des boutiques</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold">Contrôle de paiement des boutiques</h1>
           <p className="text-sm text-muted-foreground">Boutiques ayant atteint le seuil de {fmt(billingSettings.commission_threshold)} FCFA</p>
         </div>
-        <Button variant="outline" onClick={load} disabled={list.loading}>
+        <Button variant="outline" className="w-full sm:w-auto" onClick={load} disabled={list.loading}>
           <RefreshCw className={`h-4 w-4 mr-2 ${list.loading ? "animate-spin" : ""}`} /> Actualiser
         </Button>
       </div>
@@ -173,7 +173,7 @@ export default function ShopPaymentControl() {
                 const meta = STATUS_META[info.status] || STATUS_META.active;
                 const Icon = meta.icon;
                 return (
-                  <div key={shop.id} className="border rounded-lg p-4 flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
+                  <div key={shop.id} className="border rounded-lg p-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-6">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold truncate">{shop.business_name}</p>

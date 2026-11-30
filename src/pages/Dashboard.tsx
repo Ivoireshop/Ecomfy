@@ -24,6 +24,7 @@ const MAX_PAGES = 20;
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   new: { label: "Nouveau", color: "#3b82f6" },
+  pending: { label: "En attente", color: "#94a3b8" },
   confirmed: { label: "Confirmé", color: "#0E7C66" },
   processing: { label: "En traitement", color: "#F7C04A" },
   shipped: { label: "Expédié", color: "#a855f7" },
@@ -449,9 +450,9 @@ const Dashboard = () => {
           ) : (
             <div className="space-y-4">
               {topProducts.map((p, i) => (
-                <div key={p.name} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
+                <div key={p.name} className="flex items-center justify-between gap-3 p-3 hover:bg-slate-50 rounded-xl transition-colors">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="shrink-0 w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
                       {i + 1}
                     </div>
                     <div>
@@ -459,7 +460,7 @@ const Dashboard = () => {
                       <p className="text-xs text-slate-400">{p.qty} vendu(s)</p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 whitespace-nowrap text-right">
                     <p className="font-bold text-[#0E7C66] text-sm">{fmt(p.revenue)} FCFA</p>
                   </div>
                 </div>

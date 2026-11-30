@@ -397,7 +397,7 @@ export function ShopFinances({ shopId, shop, ordersRevision }: Props) {
   return (
     <div className="space-y-6 font-inter pb-12">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-space font-bold text-slate-900 tracking-tight">Outil Comptable Expert</h2>
           <p className="text-sm text-slate-500 mt-1">Gérez votre trésorerie, vos marges et votre acquisition avec précision.</p>
@@ -438,17 +438,17 @@ export function ShopFinances({ shopId, shop, ordersRevision }: Props) {
       )}
 
       {/* Command Center - Horizontal Action Bar */}
-      <Card className="p-2 border-slate-100 shadow-sm bg-white overflow-x-auto">
-        <div className="flex items-center gap-2 min-w-max">
+      <Card className="p-2 border-slate-100 shadow-sm bg-white">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" className="font-semibold hover:bg-slate-50" onClick={() => setAdsOpen(true)}>
             <Megaphone className="h-4 w-4 mr-2 text-pink-500" /> Connexions Publicitaires
           </Button>
-          <div className="w-px h-6 bg-slate-200 mx-1" />
+          <div className="hidden sm:block w-px h-6 bg-slate-200 mx-1" />
           <Button variant="ghost" className="font-semibold hover:bg-slate-50" onClick={() => setReportsOpen(true)}>
             <Bell className="h-4 w-4 mr-2 text-orange-500" /> Alertes & Rapports
           </Button>
-          <div className="flex-1" />
-          <Button variant="outline" className="font-bold border-slate-200 text-slate-700 shadow-sm" onClick={exportAccountingReport} disabled={exporting || ordersFailed}>
+          <div className="hidden lg:block flex-1" />
+          <Button variant="outline" className="h-auto min-h-10 whitespace-normal font-bold border-slate-200 text-slate-700 shadow-sm" onClick={exportAccountingReport} disabled={exporting || ordersFailed}>
             {exporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />} Exporter Fiche Comptable (.csv)
           </Button>
         </div>
@@ -459,7 +459,7 @@ export function ShopFinances({ shopId, shop, ordersRevision }: Props) {
         <div className="xl:col-span-2 space-y-6">
           
           {/* KPI Row (Quickbooks/Premium Style) */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 2xl:grid-cols-4 gap-4">
             <Card className="p-5 border-none shadow-md bg-white relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-16 h-16 bg-blue-50 rounded-bl-full transition-transform group-hover:scale-110" />
               <div className="relative z-10">
@@ -493,7 +493,7 @@ export function ShopFinances({ shopId, shop, ordersRevision }: Props) {
             <Card className={`p-5 border-none shadow-lg relative overflow-hidden text-white ${stats.profit >= 0 ? "bg-[#0E7C66]" : "bg-red-600"}`}>
               <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-xl -mr-8 -mt-8" />
               <div className="relative z-10">
-                <div className="text-xs font-semibold text-white/80 mb-2 uppercase tracking-wider flex items-center justify-between">
+                <div className="text-xs font-semibold text-white/80 mb-2 uppercase tracking-wider flex flex-wrap items-center justify-between gap-1">
                   Bénéfice Net 
                   {stats.margin !== 0 && (
                     <Badge className="bg-white/20 hover:bg-white/30 text-white border-none font-bold shadow-sm">

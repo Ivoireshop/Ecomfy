@@ -105,7 +105,7 @@ export function ConnectUsHeader({
             <span className="sr-only sm:hidden">Retour au tableau de bord</span>
           </a>
 
-          <button type="button" onClick={() => onTabChange("feed")} className="flex items-center gap-2" aria-label="ConnectUs, retour au fil d'actualité">
+          <button type="button" onClick={() => onTabChange("feed")} className="hidden sm:flex items-center gap-2" aria-label="ConnectUs, retour au fil d'actualité">
             <span className="h-9 w-9 rounded-2xl bg-gradient-to-tr from-[#0E7C66] via-emerald-500 to-teal-400 flex items-center justify-center">
               <Globe className="h-5 w-5 text-white" />
             </span>
@@ -122,7 +122,7 @@ export function ConnectUsHeader({
             <Input
               type="search"
               aria-label="Rechercher un membre ou une boutique"
-              placeholder="Rechercher un membre ou une boutique"
+              placeholder="Rechercher…"
               value={searchQuery}
               onChange={(e) => {
                 onSearchChange(e.target.value);

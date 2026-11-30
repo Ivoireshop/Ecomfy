@@ -47,7 +47,7 @@ export default function DeliveryJoinPage() {
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 [color-scheme:dark]">
       <Card className="max-w-md w-full bg-slate-900 border-slate-800 text-center">
         <CardHeader>
           {state === "loading" && <RefreshCw className="w-8 h-8 mx-auto text-emerald-400 animate-spin" />}

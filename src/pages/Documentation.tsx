@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthReady } from "@/hooks/useAuthReady";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import {
+import { ArrowLeft,
   Book, Search, Rocket, Layers, Image as ImageIcon, Video, Globe, Store,
   GraduationCap, CreditCard, Bug, ShieldCheck, Code2, Database, Mail,
   Bell, Workflow, Server, KeyRound, ScrollText, Boxes, Wrench, Network,
@@ -633,6 +633,7 @@ export default function Documentation() {
   const { user, isReady } = useAuthReady();
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   const [query, setQuery] = useState("");
+  const contentRef = useRef<HTMLElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -651,23 +652,33 @@ export default function Documentation() {
       
       {/* Top Bar Header */}
       <header className="env-sticky sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 rounded-2xl bg-[#0E7C66]/20 border border-[#0E7C66]/40 text-emerald-400 flex items-center justify-center shrink-0">
+            {/* Page sans barre latérale : sans ce bouton, tablette et ordinateur n'ont aucun retour. */}
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              aria-label="Retour au tableau de bord"
+              title="Retour au tableau de bord"
+              className="h-10 w-10 rounded-full border border-slate-700 bg-slate-800 text-slate-200 flex items-center justify-center shrink-0 hover:bg-slate-700"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div className="hidden sm:flex h-10 w-10 rounded-2xl bg-[#0E7C66]/20 border border-[#0E7C66]/40 text-emerald-400 items-center justify-center shrink-0">
               <Book className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="font-space font-extrabold text-base md:text-xl text-white truncate">Documentation Ecomfy</h1>
-                <Badge className="bg-[#0E7C66]/20 text-emerald-400 border border-[#0E7C66]/40 text-[10px] font-bold px-2 py-0.5 rounded-full">v3.2 Official</Badge>
+                <Badge className="hidden lg:inline-flex shrink-0 bg-[#0E7C66]/20 text-emerald-400 border border-[#0E7C66]/40 text-[10px] font-bold px-2 py-0.5 rounded-full">v3.2 Official</Badge>
               </div>
               <p className="text-xs text-slate-400 hidden md:block">Guide complet des fonctionnalités, API, Studio IA, Boutiques et Sécurité.</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="relative w-44 sm:w-64 md:w-80">
+            <div className="relative flex-1 sm:flex-none sm:w-56 lg:w-80">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <Input
                 value={query}
@@ -715,7 +726,13 @@ export default function Documentation() {
                           return (
                             <button
                               key={s.id}
-                              onClick={() => setActive(s.id)}
+                              onClick={() => {
+                                setActive(s.id);
+                                // Sous lg le contenu est sous le sommaire : on l'amène à l'écran.
+                                if (window.innerWidth < 1024) {
+                                  requestAnimationFrame(() => contentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                                }
+                              }}
                               className={`w-full text-left flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs transition-all font-medium ${
                                 isActive
                                   ? "bg-[#0E7C66] text-white font-bold shadow-lg shadow-[#0E7C66]/20"
@@ -741,7 +758,7 @@ export default function Documentation() {
         </aside>
 
         {/* Right Main Content Viewer */}
-        <main className="min-w-0">
+        <main ref={contentRef} className="min-w-0 scroll-mt-36 sm:scroll-mt-24">
           <Card className="bg-slate-900/90 border-slate-800 rounded-3xl p-6 md:p-10 shadow-2xl backdrop-blur-xl">
             
             {/* Header Title Section */}
@@ -770,7 +787,7 @@ export default function Documentation() {
             </div>
 
             {/* Pagination Prev / Next Buttons */}
-            <div className="mt-12 pt-6 border-t border-slate-800 flex items-center justify-between gap-4">
+            <div className="mt-12 pt-6 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               {(() => {
                 const idx = SECTIONS.findIndex((s) => s.id === current.id);
                 const prev = SECTIONS[idx - 1];
@@ -781,7 +798,7 @@ export default function Documentation() {
                       <Button
                         variant="outline"
                         onClick={() => setActive(prev.id)}
-                        className="rounded-2xl border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-xs font-bold flex flex-col items-start h-auto py-3 px-4"
+                        className="rounded-2xl border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 text-xs font-bold flex flex-col items-start whitespace-normal text-left h-auto py-3 px-4"
                       >
                         <span className="text-[10px] text-slate-500">Section Précédente</span>
                         <span className="text-xs text-white">{prev.title}</span>
@@ -791,7 +808,7 @@ export default function Documentation() {
                     {next ? (
                       <Button
                         onClick={() => setActive(next.id)}
-                        className="rounded-2xl bg-[#0E7C66] hover:bg-[#0A6352] text-white text-xs font-bold flex flex-col items-end h-auto py-3 px-4 ml-auto shadow-lg"
+                        className="rounded-2xl bg-[#0E7C66] hover:bg-[#0A6352] text-white text-xs font-bold flex flex-col items-end whitespace-normal text-right h-auto py-3 px-4 sm:ml-auto shadow-lg"
                       >
                         <span className="text-[10px] text-emerald-200">Section Suivante</span>
                         <span className="text-xs text-white flex items-center gap-1.5">
