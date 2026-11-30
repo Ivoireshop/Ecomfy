@@ -144,7 +144,7 @@ export function ProductAudioManager({ productId, shopId }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Mic className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-semibold">Témoignages audio</h3>

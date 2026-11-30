@@ -127,7 +127,7 @@ export default function CustomerParcelPhotoModal({
         </div>
 
         <DialogFooter className="flex items-center justify-between border-t border-slate-800 pt-3">
-          <Button variant="outline" onClick={onClose} size="sm" className="border-slate-800 text-slate-400">
+          <Button variant="outline" onClick={onClose} size="sm" className="border-slate-800 text-slate-400 bg-slate-900 hover:bg-slate-800 hover:text-white">
             Annuler
           </Button>
           <Button

@@ -102,7 +102,7 @@ export default function PaymentSuccess() {
             <CheckCircle className="h-10 w-10 text-green-600" />
           </div>
           <CardTitle className="text-3xl">
-            {enrollmentId ? "Inscription enregistrée !" : "Paiement confirmé avec succès !"}
+            {enrollmentId ? "Inscription enregistrée !" : "Paiement confirmé avec succès !"}
           </CardTitle>
           <p className="text-muted-foreground mt-2">
             {courseName

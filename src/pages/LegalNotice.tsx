@@ -53,7 +53,7 @@ export default function LegalNotice() {
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">
-              Informations légales obligatoires concernant l'éditeur, l'hébergement, la propriété intellectuelle et les coordonnées officielles de la plateforme **Ecomfy** (`ecomfy.cloud`).
+              Informations légales obligatoires concernant l'éditeur, l'hébergement, la propriété intellectuelle et les coordonnées officielles de la plateforme <strong>Ecomfy</strong> (<code>ecomfy.cloud</code>).
             </p>
 
             {/* Official Support Email Cards */}
@@ -176,7 +176,7 @@ export default function LegalNotice() {
               <h2 className="text-xl font-space font-bold text-white">4. Propriété Intellectuelle et Marque</h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              L'enseigne **Ecomfy**, le logo Ecomfy, les interfaces applicatives, les thèmes e-commerce, le code source et les algorithmes du Studio IA sont la propriété exclusive de Ecomfy. Toute reproduction, copie ou diffusion non autorisée par écrit est strictement interdite.
+              L'enseigne <strong>Ecomfy</strong>, le logo Ecomfy, les interfaces applicatives, les thèmes e-commerce, le code source et les algorithmes du Studio IA sont la propriété exclusive de Ecomfy. Toute reproduction, copie ou diffusion non autorisée par écrit est strictement interdite.
             </p>
           </section>
 

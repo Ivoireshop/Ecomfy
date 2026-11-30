@@ -102,7 +102,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <RefreshCw className="w-4 h-4" />
               Rafraîchir la page
             </Button>
-            <Button onClick={this.handleResetAuth} variant="outline" size="lg" className="rounded-2xl border-slate-800 text-slate-300 hover:bg-slate-900 gap-2">
+            <Button onClick={this.handleResetAuth} variant="outline" size="lg" className="rounded-2xl border-slate-800 text-slate-300 hover:bg-slate-900 gap-2 bg-slate-900 hover:text-white">
               <LogIn className="w-4 h-4" />
               Page de connexion
             </Button>

@@ -441,7 +441,7 @@ const ApiDocumentation = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => toggleKeyVisibility(k.id)}
-                          className="rounded-xl border-slate-800 text-slate-300 text-xs font-bold gap-1.5"
+                          className="rounded-xl border-slate-800 text-slate-300 text-xs font-bold gap-1.5 bg-slate-900 hover:bg-slate-800 hover:text-white"
                         >
                           {visibleKeys.has(k.id) ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                           <span>{visibleKeys.has(k.id) ? "Masquer" : "Révéler"}</span>
@@ -451,7 +451,7 @@ const ApiDocumentation = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => copyKey(k.api_key)}
-                          className="rounded-xl border-slate-800 text-slate-300 text-xs font-bold gap-1.5"
+                          className="rounded-xl border-slate-800 text-slate-300 text-xs font-bold gap-1.5 bg-slate-900 hover:bg-slate-800 hover:text-white"
                         >
                           <Copy className="h-3.5 w-3.5" />
                           <span>Copier</span>

@@ -736,7 +736,7 @@ const Auth = () => {
 
                   <div className="relative my-4">
                     <Separator />
-                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-transparent px-2 text-xs text-muted-foreground">
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-card px-2 text-xs text-muted-foreground">
                       ou continuer avec
                     </span>
                   </div>
@@ -887,7 +887,7 @@ const Auth = () => {
 
                   <div className="relative my-4">
                     <Separator />
-                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-transparent px-2 text-xs text-muted-foreground">
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-card px-2 text-xs text-muted-foreground">
                       ou s'inscrire avec
                     </span>
                   </div>

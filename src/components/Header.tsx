@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuthReady } from "@/hooks/useAuthReady";
 import logo from "@/assets/ecomfy-logo.png";
 import { useTranslation } from "react-i18next";
@@ -57,7 +56,7 @@ export function Header() {
   };
 
   return (
-    <header className="env-sticky sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 shadow-xs">
+    <header className="env-sticky sticky top-0 z-50 w-full border-b bg-background/90 text-foreground backdrop-blur-md supports-[backdrop-filter]:bg-background/80 shadow-xs">
       <div className="container mx-auto px-4 max-w-7xl">
         <div className="flex h-20 md:h-24 items-center justify-between gap-4">
           <div
@@ -93,7 +92,6 @@ export function Header() {
           </nav>
 
           <div className="hidden xl:flex items-center gap-4 shrink-0 whitespace-nowrap">
-            <ThemeToggle />
             <LanguageSelector />
             {isAuthenticated && <AICreditsBadge />}
             {!isAuthenticated && (
@@ -148,10 +146,6 @@ export function Header() {
                 </nav>
 
                 <div className="flex flex-col gap-3 mt-6 pt-6 border-t">
-                  <div className="flex items-center justify-between px-2 mb-2">
-                    <span className="text-sm text-muted-foreground">Thème</span>
-                    <ThemeToggle />
-                  </div>
                   <div className="flex items-center justify-between px-2 mb-2">
                     <span className="text-sm text-muted-foreground">Langue</span>
                     <LanguageSelector showLabel />

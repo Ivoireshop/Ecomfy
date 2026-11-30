@@ -1267,7 +1267,7 @@ const FounderDashboard = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => handleChangeFeedbackStatus(fb.id, "pending")}
-                            className="rounded-full border-slate-700 text-slate-300 text-xs font-bold px-3 h-8"
+                            className="rounded-full border-slate-700 text-slate-300 text-xs font-bold px-3 h-8 bg-slate-900 hover:bg-slate-800 hover:text-white"
                           >
                             Masquer
                           </Button>
@@ -1411,18 +1411,18 @@ const FounderDashboard = () => {
             </div>
           </div>
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2">
             <Button
               variant="outline"
               onClick={() => setIsManualPaymentModalOpen(false)}
-              className="w-1/3 text-xs border-slate-700 bg-slate-950 text-slate-300"
+              className="w-full sm:w-1/3 text-xs border-slate-700 bg-slate-950 text-slate-300"
             >
               Annuler
             </Button>
             <Button
               onClick={handleExecuteManualPayment}
               disabled={isSubmittingManualPay || !manualShopInput.trim() || !manualAmount.trim()}
-              className="w-2/3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+              className="w-full sm:w-2/3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
             >
               {isSubmittingManualPay ? (
                 <>

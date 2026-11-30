@@ -1628,7 +1628,7 @@ const ShopView = () => {
               })()}
 
               {heroSubtitle && (
-                <p dir={isRtlLang(shopLang) ? "rtl" : undefined} className="text-lg sm:text-xl md:text-2xl text-gray-200 max-w-3xl mx-auto leading-relaxed font-medium mb-10 text-balance drop-shadow-md">
+                <p dir={isRtlLang(shopLang) ? "rtl" : undefined} className={`${heroSubtitle.length > 160 ? "text-sm sm:text-base md:text-lg" : "text-lg sm:text-xl md:text-2xl"} text-gray-200 max-w-3xl mx-auto leading-relaxed font-medium mb-10 text-balance drop-shadow-md`}>
                   {heroSubtitle}
                 </p>
               )}

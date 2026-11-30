@@ -189,7 +189,7 @@ export default function AcceptShopInvite() {
               <Button
                 variant="outline"
                 onClick={handleSignOut}
-                className="w-full mt-2 border-slate-700 text-slate-200 hover:bg-slate-800"
+                className="w-full mt-2 border-slate-700 text-slate-200 hover:bg-slate-800 bg-slate-900 hover:text-white"
               >
                 Se déconnecter pour changer de compte
               </Button>

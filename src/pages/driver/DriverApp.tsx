@@ -20,7 +20,7 @@ export default function DriverApp() {
   const navItems = [
     { icon: Package, label: "Missions", path: "/delivery/driver" },
     { icon: ScanLine, label: "Scanner", path: "/delivery/driver/scanner" },
-    { icon: UserCircle, label: "Profil", path: "/delivery/driver/profile" },
+    { icon: UserCircle, label: "Profil", path: "/profile" },
   ];
 
   return (

@@ -77,7 +77,8 @@ const AffiliateRefCapture = () => {
 
 const ShopApp = () => (
   <ErrorBoundary>
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+    {/* Thème clair imposé : le mode sombre n'est pas terminé (menu, titres et cartes illisibles). */}
+    <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light">
       <Toaster />
       <BrowserRouter>
         <AffiliateRefCapture />

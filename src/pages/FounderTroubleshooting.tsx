@@ -416,7 +416,7 @@ const FounderTroubleshooting = () => {
                         size="sm"
                         variant="outline"
                         onClick={() => window.open(`https://${shop.slug}.ecomfy.cloud`, "_blank")}
-                        className="rounded-full border-slate-700 text-slate-300 text-xs font-bold gap-1"
+                        className="rounded-full border-slate-700 text-slate-300 text-xs font-bold gap-1 bg-slate-900 hover:bg-slate-800 hover:text-white"
                       >
                         <span>Tester</span>
                         <ExternalLink className="h-3 w-3" />

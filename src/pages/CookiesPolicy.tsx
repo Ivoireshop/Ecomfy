@@ -57,7 +57,7 @@ export default function CookiesPolicy() {
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">
-              La présente politique décrit en toute transparence l'utilisation des cookies et tracéurs numériques sur la plateforme SaaS **Ecomfy** (`ecomfy.cloud`), ainsi que les moyens mis à votre disposition pour les gérer et paramétrer vos préférences.
+              La présente politique décrit en toute transparence l'utilisation des cookies et tracéurs numériques sur la plateforme SaaS <strong>Ecomfy</strong> (<code>ecomfy.cloud</code>), ainsi que les moyens mis à votre disposition pour les gérer et paramétrer vos préférences.
             </p>
 
             {/* Official Support Email Cards */}
@@ -105,7 +105,7 @@ export default function CookiesPolicy() {
               <h2 className="text-xl sm:text-2xl font-space font-bold text-white">Qu'est-ce qu'un Cookie et un Tracéur Numérique ?</h2>
             </div>
             <p className="text-sm leading-relaxed">
-              Un cookie est un petit fichier texte déposé sur votre terminal (ordinateur, tablette ou smartphone) lors de la consultation d'un site web ou de l'utilisation d'une application. Les cookies et technologies d'affichage équivalentes (LocalStorage, SessionStorage) permettent à la plateforme **Ecomfy** de mémoriser vos actions, votre session de connexion et vos préférences de navigation afin de vous offrir une expérience fluide et sécurisée.
+              Un cookie est un petit fichier texte déposé sur votre terminal (ordinateur, tablette ou smartphone) lors de la consultation d'un site web ou de l'utilisation d'une application. Les cookies et technologies d'affichage équivalentes (LocalStorage, SessionStorage) permettent à la plateforme <strong>Ecomfy</strong> de mémoriser vos actions, votre session de connexion et vos préférences de navigation afin de vous offrir une expérience fluide et sécurisée.
             </p>
           </section>
 
@@ -116,7 +116,7 @@ export default function CookiesPolicy() {
               <h2 className="text-xl sm:text-2xl font-space font-bold text-white">Pourquoi Ecomfy utilise des Cookies ?</h2>
             </div>
             <p className="text-sm leading-relaxed">
-              La plateforme **Ecomfy** recourt aux cookies et tracéurs pour assurer le bon fonctionnement de ses services marchands et d'administration :
+              La plateforme <strong>Ecomfy</strong> recourt aux cookies et tracéurs pour assurer le bon fonctionnement de ses services marchands et d'administration :
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
               <li className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-start gap-2.5">

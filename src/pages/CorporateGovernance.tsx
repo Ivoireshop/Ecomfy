@@ -478,7 +478,7 @@ export default function CorporateGovernance() {
           </Badge>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
             Invitations de gouvernance, cap table, vesting, propositions de capital, documents signés et journal d'audit, tels qu'enregistrés en base.
           </p>
@@ -754,7 +754,7 @@ export default function CorporateGovernance() {
                                           size="sm"
                                           variant="outline"
                                           onClick={() => handleResendInvite(s, inv)}
-                                          className="h-7 text-[11px] border-slate-700 text-slate-300 hover:text-white rounded-lg gap-1"
+                                          className="h-7 text-[11px] border-slate-700 text-slate-300 hover:text-white rounded-lg gap-1 bg-slate-900 hover:bg-slate-800"
                                           title="Renvoyer l'e-mail avec un nouveau jeton"
                                         >
                                           <RefreshCw className="w-3 h-3 text-purple-400" /> Renvoyer
@@ -1120,7 +1120,7 @@ export default function CorporateGovernance() {
             </div>
 
             <DialogFooter className="mt-6">
-              <Button type="button" variant="outline" onClick={() => setIsInviteModalOpen(false)} className="rounded-xl border-slate-700">Annuler</Button>
+              <Button type="button" variant="outline" onClick={() => setIsInviteModalOpen(false)} className="rounded-xl border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white">Annuler</Button>
               <Button
                 type="submit"
                 disabled={isSendingInvite || !inviteRoom.ok}
@@ -1197,7 +1197,7 @@ export default function CorporateGovernance() {
             </div>
 
             <DialogFooter className="mt-6">
-              <Button type="button" variant="outline" onClick={() => setIsProposalDialogOpen(false)} className="rounded-xl border-slate-700">Annuler</Button>
+              <Button type="button" variant="outline" onClick={() => setIsProposalDialogOpen(false)} className="rounded-xl border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white">Annuler</Button>
               <Button
                 type="submit"
                 disabled={isSubmittingProposal || !beneficiaryId || !proposalRoom.ok}

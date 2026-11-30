@@ -15,7 +15,7 @@ const mainNav: NavigationItem[] = [
   { title: "ConnectUs", url: "/connectus", icon: Globe },
 ];
 
-const PUBLIC_PAGES = ["/", "/auth", "/reset-password", "/privacy-policy", "/terms-of-service", "/cookies-policy", "/legal-notice"];
+const PUBLIC_PAGES = ["/", "/auth", "/reset-password", "/privacy-policy", "/terms-of-service", "/cookies-policy", "/legal-notice", "/unsubscribe", "/accept-shop-invite", "/payment-success"];
 
 export function MobileBottomNav() {
   const location = useLocation();
@@ -30,6 +30,8 @@ export function MobileBottomNav() {
   // ConnectUs a sa propre barre de navigation mobile (et un retour au tableau de bord) : pas de double barre.
   const isConnectUs = location.pathname.startsWith("/connectus");
   const isPublicPage = PUBLIC_PAGES.includes(location.pathname);
+  // Paiement par lien : le client qui paie n'a pas à voir la navigation de l'application.
+  const isPayCheckout = location.pathname.startsWith("/pay/");
 
   const handleSignOut = async () => {
     try {
@@ -40,7 +42,7 @@ export function MobileBottomNav() {
     }
   };
 
-  if (isShowcaseView || isShopView || isPublicPage || isOrderConfirmed || isConnectUs) return null;
+  if (isShowcaseView || isShopView || isPublicPage || isOrderConfirmed || isConnectUs || isPayCheckout) return null;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden">

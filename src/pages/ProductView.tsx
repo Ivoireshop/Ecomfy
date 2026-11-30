@@ -1102,9 +1102,9 @@ const ProductView = () => {
                 return (
                   <div className="space-y-3">
                     <div className="flex items-center gap-1.5"><User className="h-4 w-4" style={{ color: primaryColor }} /><h4 className="font-bold text-[15px]">{allDigitalInCart ? "Vos informations" : "Informations de livraison"}</h4></div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3">
                       {isEnabled("first_name") && (
-                        <div className="sm:col-span-2">
+                        <div>
                           <Input 
                             value={customerInfo.name} 
                             onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })} 
@@ -1158,7 +1158,7 @@ const ProductView = () => {
                         </div>
                       )}
                       {isEnabled("address") && (
-                        <div className="sm:col-span-2">
+                        <div>
                           <Input 
                             value={customerInfo.address} 
                             onChange={(e) => setCustomerInfo({ ...customerInfo, address: e.target.value })} 
@@ -1311,12 +1311,12 @@ const ProductView = () => {
                         </div>
                       )}
                       <Button
-                        className="flex-1 min-w-0 h-12 sm:h-14 rounded-xl text-[15px] sm:text-lg font-bold gap-2 text-white shadow-md hover:shadow-lg transition-all"
+                        className="flex-1 min-w-0 h-auto min-h-12 sm:min-h-14 px-3 py-2 rounded-xl text-[15px] xl:text-lg font-bold gap-2 text-white shadow-md hover:shadow-lg transition-all"
                         style={orderButtonStyle}
                         onClick={placeOrder}
                         disabled={orderLoading}
                       >
-                        {orderLoading ? "Traitement en cours..." : <><ShoppingCart className="h-5 w-5 shrink-0" /> <span className="truncate">Confirmer ma commande</span></>}
+                        {orderLoading ? "Traitement en cours..." : <><ShoppingCart className="h-5 w-5 shrink-0" /> <span className="min-w-0 whitespace-normal text-center leading-tight">Confirmer ma commande</span></>}
                       </Button>
                     </div>
                     <div className="flex items-center justify-center gap-4 mt-3 text-gray-500">
@@ -2006,7 +2006,7 @@ const ProductView = () => {
                     <PreviewLockedNotice primaryColor={primaryColor} />
                   ) : (
                     <Button 
-                      className={`w-full h-[54px] sm:h-16 rounded-2xl font-black flex items-center justify-center px-2 sm:px-6 text-white shadow-xl hover:shadow-2xl transition-all group relative z-20 ${getCTAAnimationClass(shop.theme_config?.cta_animation_type, shop.theme_config?.cta_animation_speed)}`}
+                      className={`w-full h-[54px] sm:h-16 rounded-2xl font-black flex items-center justify-center px-2 sm:px-6 md:px-2 lg:px-6 text-white shadow-xl hover:shadow-2xl transition-all group relative z-20 ${getCTAAnimationClass(shop.theme_config?.cta_animation_type, shop.theme_config?.cta_animation_speed)}`}
                       style={{
                         backgroundColor: shop.theme_config?.checkout_btn_color || primaryColor,
                         color: shop.theme_config?.checkout_btn_text || "#FFFFFF",
@@ -2022,7 +2022,7 @@ const ProductView = () => {
                           <ShoppingCart className="h-3.5 w-3.5 sm:h-5 sm:w-5 group-hover:scale-110 transition-transform" />
                         </div>
                         <div className="flex flex-col items-center sm:items-start text-center sm:text-left leading-tight min-w-0">
-                          <span className="text-[11px] xs:text-xs sm:text-base font-extrabold tracking-wider uppercase truncate max-w-full">
+                          <span className="text-[11px] xs:text-xs sm:text-base md:text-xs lg:text-base font-extrabold tracking-wider md:tracking-normal lg:tracking-wider uppercase truncate max-w-full">
                             {isProductOrderable(product, themeSettings?.custom_css_settings?.allow_out_of_stock_orders !== false) ? "Commander" : "Rupture de stock"}
                           </span>
                           {isProductOrderable(product, themeSettings?.custom_css_settings?.allow_out_of_stock_orders !== false) && (
@@ -2056,19 +2056,19 @@ const ProductView = () => {
               <div className="border-t pt-5 mt-5 grid grid-cols-2 gap-4 text-sm font-medium text-gray-700">
                 <div className="flex items-center gap-2.5 bg-gray-50 p-2.5 rounded-xl border border-border/40 overflow-hidden" style={{ backgroundColor: themeSettings?.card_bg_color || undefined, borderColor: themeSettings?.border_color || undefined }}>
                   <Truck className="h-5 w-5 text-gray-500 shrink-0" />
-                  <span className="truncate">{shop.theme_config?.trust_badge_1 || "Livraison disponible"}</span>
+                  <span className="min-w-0 leading-tight">{shop.theme_config?.trust_badge_1 || "Livraison disponible"}</span>
                 </div>
                 <div className="flex items-center gap-2.5 bg-gray-50 p-2.5 rounded-xl border border-border/40 overflow-hidden" style={{ backgroundColor: themeSettings?.card_bg_color || undefined, borderColor: themeSettings?.border_color || undefined }}>
                   <Shield className="h-5 w-5 text-gray-500 shrink-0" />
-                  <span className="truncate">{shop.theme_config?.trust_badge_2 || "Paiement sécurisé"}</span>
+                  <span className="min-w-0 leading-tight">{shop.theme_config?.trust_badge_2 || "Paiement sécurisé"}</span>
                 </div>
                 <div className="flex items-center gap-2.5 bg-gray-50 p-2.5 rounded-xl border border-border/40 overflow-hidden" style={{ backgroundColor: themeSettings?.card_bg_color || undefined, borderColor: themeSettings?.border_color || undefined }}>
                   <Clock className="h-5 w-5 text-gray-500 shrink-0" />
-                  <span className="truncate">{shop.theme_config?.trust_badge_3 || "Expédition rapide"}</span>
+                  <span className="min-w-0 leading-tight">{shop.theme_config?.trust_badge_3 || "Expédition rapide"}</span>
                 </div>
                 <div className="flex items-center gap-2.5 bg-gray-50 p-2.5 rounded-xl border border-border/40 overflow-hidden" style={{ backgroundColor: themeSettings?.card_bg_color || undefined, borderColor: themeSettings?.border_color || undefined }}>
                   <CheckCircle2 className="h-5 w-5 text-gray-500 shrink-0" />
-                  <span className="truncate">{shop.theme_config?.trust_badge_4 || "Qualité garantie"}</span>
+                  <span className="min-w-0 leading-tight">{shop.theme_config?.trust_badge_4 || "Qualité garantie"}</span>
                 </div>
               </div>
             )}

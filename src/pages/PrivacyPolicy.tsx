@@ -53,7 +53,7 @@ export default function PrivacyPolicy() {
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">
-              La présente politique décrit en toute transparence la manière dont la plateforme SaaS **Ecomfy** (`ecomfy.cloud`) collecte, traite, sécurise et protège vos données personnelles et celles des acheteurs de vos boutiques e-commerce.
+              La présente politique décrit en toute transparence la manière dont la plateforme SaaS <strong>Ecomfy</strong> (<code>ecomfy.cloud</code>) collecte, traite, sécurise et protège vos données personnelles et celles des acheteurs de vos boutiques e-commerce.
             </p>
 
             {/* Official Support Email Cards */}
@@ -101,7 +101,7 @@ export default function PrivacyPolicy() {
               <h2 className="text-xl font-space font-bold text-white">1. Engagement et Identité du Responsable de Traitement</h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              La plateforme **Ecomfy** (accessible via `https://ecomfy.cloud` et ses sous-domaines marchands `.ecomfy.cloud`) est éditée par la société Ecomfy. Nous plaçons la confidentialité, la souveraineté et la protection des données de nos marchands et de leurs clients au cœur de nos engagements technologiques.
+              La plateforme <strong>Ecomfy</strong> (accessible via <code>https://ecomfy.cloud</code> et ses sous-domaines marchands <code>.ecomfy.cloud</code>) est éditée par la société Ecomfy. Nous plaçons la confidentialité, la souveraineté et la protection des données de nos marchands et de leurs clients au cœur de nos engagements technologiques.
             </p>
           </section>
 
@@ -148,10 +148,10 @@ export default function PrivacyPolicy() {
               Vos données personnelles sont traitées exclusivement pour assurer l'exécution des fonctionnalités SaaS d'Ecomfy :
             </p>
             <ul className="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside pl-2">
-              <li>**Gestion des Boutiques & Single-Page Checkout** : Traitement des commandes et acheminement vers WhatsApp ou le système de livraison.</li>
-              <li>**Studio IA Ecomfy** : Génération de visuels publicitaires, vidéos IA et fiches produits optimisées.</li>
-              <li>**Système de Fidélisation & Relance** : Calcul automatique des statuts clients fidèles (Platine, Or, Argent) pour l'envoi de promotions via WhatsApp.</li>
-              <li>**Sécurité & Prévention de la Fraude** : Détection des accès suspects et conformité bancaire.</li>
+              <li><strong>Gestion des Boutiques & Single-Page Checkout</strong> : Traitement des commandes et acheminement vers WhatsApp ou le système de livraison.</li>
+              <li><strong>Studio IA Ecomfy</strong> : Génération de visuels publicitaires, vidéos IA et fiches produits optimisées.</li>
+              <li><strong>Système de Fidélisation & Relance</strong> : Calcul automatique des statuts clients fidèles (Platine, Or, Argent) pour l'envoi de promotions via WhatsApp.</li>
+              <li><strong>Sécurité & Prévention de la Fraude</strong> : Détection des accès suspects et conformité bancaire.</li>
             </ul>
           </section>
 

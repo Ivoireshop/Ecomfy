@@ -149,7 +149,7 @@ export function CreateDocumentModal({ isOpen, onClose, onCreate }: CreateDocumen
           </label>
 
           <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl border-slate-700">
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white">
               Annuler
             </Button>
             <Button type="submit" disabled={isSubmitting} className="bg-[#0E7C66] hover:bg-[#0A6352] text-white font-bold rounded-xl">

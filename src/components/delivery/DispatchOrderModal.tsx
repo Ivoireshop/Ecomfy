@@ -160,7 +160,7 @@ export default function DispatchOrderModal({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="border-slate-800 text-slate-400 hover:bg-slate-800 text-xs"
+            className="border-slate-800 text-slate-400 hover:bg-slate-800 text-xs bg-slate-900 hover:text-white"
           >
             Annuler
           </Button>
