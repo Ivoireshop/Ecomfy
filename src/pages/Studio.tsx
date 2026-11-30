@@ -325,11 +325,11 @@ export default function Studio() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background selection:bg-[#0E7C66]/20 relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-background selection:bg-[#0E7C66]/20 relative overflow-x-clip">
       {/* Background glow effects */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-[#0E7C66]/10 via-emerald-500/5 to-transparent blur-3xl pointer-events-none -z-10" />
 
-      <Header />
+      <Header inApp />
       
       <main className="flex-1 flex flex-col relative w-full max-w-7xl mx-auto px-4 py-6 md:py-10">
         {/* Top Mode Switcher */}
@@ -379,7 +379,7 @@ export default function Studio() {
           )}
 
           {/* Prompt Composer pinned at the bottom */}
-          <div className="w-full mt-auto pt-6 sticky bottom-4 z-20">
+          <div className="w-full mt-auto pt-6 sticky bottom-[4.5rem] md:bottom-4 z-20">
             <PromptComposer
               prompt={prompt}
               setPrompt={setPrompt}

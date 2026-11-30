@@ -10,7 +10,10 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { AICreditsBadge } from "@/components/AICreditsBadge";
 import { useCommunityUnread } from "@/hooks/useCommunityUnread";
 
-export function Header() {
+/** `inApp` : page affichée à côté de la barre latérale, la navigation complète demande un écran plus large. */
+export function Header({ inApp = false }: { inApp?: boolean } = {}) {
+  const desktopOnly = inApp ? "hidden 2xl:flex" : "hidden xl:flex";
+  const compactOnly = inApp ? "flex 2xl:hidden" : "flex xl:hidden";
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -70,7 +73,7 @@ export function Header() {
             />
           </div>
 
-          <nav className="hidden xl:flex items-center gap-6 flex-nowrap shrink-0 overflow-x-auto no-scrollbar py-1">
+          <nav className={`${desktopOnly} items-center gap-6 flex-nowrap shrink-0 overflow-x-auto no-scrollbar py-1`}>
             {menuItems.map((item) => (
               <a
                 key={item.href}
@@ -91,7 +94,7 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="hidden xl:flex items-center gap-4 shrink-0 whitespace-nowrap">
+          <div className={`${desktopOnly} items-center gap-4 shrink-0 whitespace-nowrap`}>
             <LanguageSelector />
             {isAuthenticated && <AICreditsBadge />}
             {!isAuthenticated && (
@@ -108,7 +111,7 @@ export function Header() {
           </div>
 
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <div className="flex xl:hidden items-center gap-2">
+            <div className={`${compactOnly} items-center gap-2`}>
               {isAuthenticated && <AICreditsBadge />}
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon">

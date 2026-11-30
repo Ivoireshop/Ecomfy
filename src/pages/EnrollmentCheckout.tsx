@@ -11,6 +11,7 @@ import { Loader2, Upload, CreditCard } from "lucide-react";
 import { useEffect } from "react";
 import { PhoneInput } from "@/components/shop/PhoneInput";
 import { normalizeToE164 } from "@/lib/phoneCountries";
+import { useAuthReady } from "@/hooks/useAuthReady";
 
 interface Course {
   id: string;
@@ -49,6 +50,28 @@ export default function EnrollmentCheckout() {
       loadCourse();
     }
   }, [courseId]);
+
+  // Utilisateur connecté : nom et e-mail préremplis, sans écraser une saisie en cours.
+  // L'accès étant rattaché au compte par l'e-mail, celui du compte évite une inscription orpheline.
+  const { user } = useAuthReady();
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const prefill = async () => {
+      const { data } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+      if (cancelled) return;
+      const name = data?.full_name || String(user.user_metadata?.full_name || "");
+      setEnrollmentForm((form) => ({
+        ...form,
+        student_name: form.student_name || name,
+        student_email: form.student_email || user.email || "",
+      }));
+    };
+    void prefill();
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const isFree = !!course && Number(course.price) <= 0;
 
   const loadCourse = async () => {
     try {
@@ -144,8 +167,8 @@ export default function EnrollmentCheckout() {
             student_phone: enrollmentForm.student_phone
               ? (normalizeToE164(enrollmentForm.student_phone) || enrollmentForm.student_phone)
               : null,
-            payment_method: enrollmentForm.payment_method,
-            transaction_reference: enrollmentForm.transaction_reference,
+            payment_method: isFree ? "gratuit" : enrollmentForm.payment_method,
+            transaction_reference: isFree ? null : enrollmentForm.transaction_reference,
             amount_paid: course.price,
             payment_proof_url: proofUrl,
             payment_status: "pending",
@@ -155,7 +178,9 @@ export default function EnrollmentCheckout() {
       if (error) throw error;
 
       toast.success(
-        "Inscription enregistrée ! Votre paiement sera validé sous 24h."
+        isFree
+          ? "Inscription enregistrée ! Le formateur doit la valider."
+          : "Inscription enregistrée ! Votre paiement sera validé sous 24h."
       );
 
       setTimeout(() => {
@@ -210,11 +235,11 @@ export default function EnrollmentCheckout() {
           <CardHeader>
             <CardTitle className="text-2xl">Inscription - {course.title}</CardTitle>
             <p className="text-muted-foreground">
-              Prix: {course.price.toLocaleString()} {course.currency}
+              {isFree ? "Formation gratuite" : `Prix : ${course.price.toLocaleString("fr-FR")} ${course.currency}`}
             </p>
           </CardHeader>
           <CardContent className="space-y-6">
-            {paymentLinks.length > 0 && (
+            {!isFree && paymentLinks.length > 0 && (
               <div className="space-y-3">
                 <h3 className="font-semibold">Options de paiement direct:</h3>
                 <div className="grid gap-3">
@@ -272,49 +297,53 @@ export default function EnrollmentCheckout() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="payment_method">Méthode de paiement *</Label>
-                <Input
-                  id="payment_method"
-                  required
-                  placeholder="Ex: MTN Mobile Money, Orange Money..."
-                  value={enrollmentForm.payment_method}
-                  onChange={(e) =>
-                    setEnrollmentForm({ ...enrollmentForm, payment_method: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="transaction_reference">Référence de transaction</Label>
-                <Input
-                  id="transaction_reference"
-                  placeholder="Numéro de transaction"
-                  value={enrollmentForm.transaction_reference}
-                  onChange={(e) =>
-                    setEnrollmentForm({
-                      ...enrollmentForm,
-                      transaction_reference: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="proof">Preuve de paiement (capture d'écran)</Label>
-                <div className="flex items-center gap-2">
+              {!isFree && (
+                <>
+                <div className="space-y-2">
+                  <Label htmlFor="payment_method">Méthode de paiement *</Label>
                   <Input
-                    id="proof"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
+                    id="payment_method"
+                    required
+                    placeholder="Ex: MTN Mobile Money, Orange Money..."
+                    value={enrollmentForm.payment_method}
+                    onChange={(e) =>
+                      setEnrollmentForm({ ...enrollmentForm, payment_method: e.target.value })
+                    }
                   />
-                  {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Téléchargez une capture d'écran de votre confirmation de paiement
-                </p>
-              </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="transaction_reference">Référence de transaction</Label>
+                  <Input
+                    id="transaction_reference"
+                    placeholder="Numéro de transaction"
+                    value={enrollmentForm.transaction_reference}
+                    onChange={(e) =>
+                      setEnrollmentForm({
+                        ...enrollmentForm,
+                        transaction_reference: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="proof">Preuve de paiement (capture d'écran)</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="proof"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                    />
+                    {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Téléchargez une capture d'écran de votre confirmation de paiement
+                  </p>
+                </div>
+                </>
+              )}
 
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? (
@@ -328,9 +357,10 @@ export default function EnrollmentCheckout() {
               </Button>
 
               <p className="text-sm text-muted-foreground text-center">
-                Après validation de votre paiement (sous 24h), un compte utilisateur sera
-                automatiquement créé avec cet email. Vous recevrez vos identifiants par email
-                pour accéder à votre espace étudiant et suivre la formation.
+                {isFree ? "Après validation par le formateur" : "Après validation de votre paiement (sous 24h)"},{" "}
+                {user
+                  ? "la formation apparaîtra dans l'espace étudiant du compte lié à cet email."
+                  : "un compte utilisateur sera automatiquement créé avec cet email. Vous recevrez vos identifiants par email pour accéder à votre espace étudiant et suivre la formation."}
               </p>
             </form>
           </CardContent>

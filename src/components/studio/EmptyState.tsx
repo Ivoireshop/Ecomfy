@@ -115,7 +115,7 @@ export const EmptyState = ({ mode, onSuggestionClick }: EmptyStateProps) => {
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
         </span>
-        <span className="whitespace-nowrap uppercase tracking-wider">Studio IA — Moteur /command de Direction Créative</span>
+        <span className="text-center uppercase tracking-wider">Studio IA — Moteur /command de Direction Créative</span>
       </div>
 
       {/* Main Title */}
@@ -138,16 +138,16 @@ export const EmptyState = ({ mode, onSuggestionClick }: EmptyStateProps) => {
             key={sc.label}
             type="button"
             onClick={() => onSuggestionClick(sc.label)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card border border-border/80 hover:border-[#0E7C66] hover:bg-[#0E7C66]/10 text-xs font-mono font-bold text-foreground transition-all shadow-2xs hover:scale-105"
+            className="flex max-w-full flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-card border border-border/80 hover:border-[#0E7C66] hover:bg-[#0E7C66]/10 text-xs font-mono font-bold text-foreground transition-all shadow-2xs hover:scale-105"
           >
-            <span className="text-[#0E7C66]">{sc.label}</span>
+            <span className="whitespace-nowrap text-[#0E7C66]">{sc.label}</span>
             <span className="text-[10px] font-sans font-normal text-muted-foreground border-l border-border/60 pl-1.5">{sc.desc}</span>
           </button>
         ))}
       </div>
 
       {/* Grid of Templates */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
         {suggestions.map((suggestion, index) => (
           <div
             key={index}

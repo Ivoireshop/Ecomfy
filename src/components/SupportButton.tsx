@@ -24,7 +24,10 @@ export function SupportButton() {
     ? "bottom-36 md:bottom-28"
     : pathname.startsWith("/connectus")
       ? "bottom-24 md:bottom-6"
-      : "bottom-20 md:bottom-6";
+      : pathname.startsWith("/studio")
+        // La zone de saisie du Studio est épinglée en bas.
+        ? "bottom-64 md:bottom-36 xl:bottom-6"
+        : "bottom-20 md:bottom-6";
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);

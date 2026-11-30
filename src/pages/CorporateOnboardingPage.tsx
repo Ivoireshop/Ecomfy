@@ -303,7 +303,7 @@ export default function CorporateOnboardingPage() {
   if (notFound || !invitation) {
     return (
       <div className="min-h-screen bg-[#090D16] text-slate-100 font-inter">
-        <Header />
+        <Header inApp />
         <main className="max-w-xl mx-auto px-4 pt-20 text-center space-y-3">
           <h1 className="text-2xl font-space font-extrabold text-white">Invitation introuvable</h1>
           <p className="text-sm text-slate-400">
@@ -316,7 +316,7 @@ export default function CorporateOnboardingPage() {
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 font-inter selection:bg-[#0E7C66] selection:text-white pb-16">
-      <Header />
+      <Header inApp />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 space-y-8">
         

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import QRCode from "react-qr-code";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer, ShieldCheck } from "lucide-react";
@@ -66,7 +67,6 @@ export default function CertificateView() {
     year: "numeric",
   });
   const verificationUrl = `${window.location.origin}/verify-certificate/${certificate.certificate_number}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(verificationUrl)}`;
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:p-0">
@@ -85,11 +85,9 @@ export default function CertificateView() {
 
       <div className="max-w-5xl mx-auto bg-white shadow-xl print:shadow-none md:aspect-[297/210] print:aspect-[297/210] border-[8px] border-double border-blue-600 p-3 md:p-10 relative">
         <div className="h-full border-[3px] border-blue-600 p-4 md:p-8 flex flex-col justify-between gap-5 md:gap-0 text-center relative font-serif">
-          <img
-            src={qrCodeUrl}
-            alt="QR code de vérification"
-            className="mx-auto w-20 h-20 md:absolute md:top-3 md:right-3 md:w-24 md:h-24 border-2 border-blue-600 p-1 bg-white"
-          />
+          <div role="img" aria-label="QR code de vérification" className="mx-auto w-20 h-20 md:absolute md:top-3 md:right-3 md:w-24 md:h-24 border-2 border-blue-600 p-1 bg-white">
+            <QRCode value={verificationUrl} viewBox="0 0 256 256" style={{ width: "100%", height: "100%" }} />
+          </div>
 
           <div className="pt-4 md:pt-8 [&_h1]:text-center [&_p]:text-center">
             <h1 className="text-2xl md:text-5xl font-bold text-blue-600 uppercase tracking-[0.12em] md:tracking-[0.2em]">Certificat</h1>

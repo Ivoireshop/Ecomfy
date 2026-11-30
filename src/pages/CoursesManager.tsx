@@ -610,6 +610,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
   const runStudentAction = async (
     enrollmentId: string,
     action: "revoke" | "restore" | "delete",
+    successMessage?: string,
   ) => {
     setActionKey(`${action}-${enrollmentId}`);
 
@@ -643,7 +644,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
         return;
       }
 
-      toast.success(result.message || "Action effectuée");
+      toast.success(successMessage || result.message || "Action effectuée");
       loadEnrollments();
     } catch (error: any) {
       toast.error(error?.message || "Action impossible");
@@ -807,7 +808,12 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => runStudentAction(enrollment.id, "restore")}
+                          onClick={() => runStudentAction(
+                            enrollment.id,
+                            "restore",
+                            // Même action côté serveur : seuls les libellés distinguent une première validation d'une réactivation.
+                            enrollment.payment_status === "revoked" ? undefined : "Inscription validée.",
+                          )}
                           disabled={actionKey !== null}
                         >
                           {actionKey === `restore-${enrollment.id}` ? (
@@ -815,7 +821,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                           ) : (
                             <Eye className="h-4 w-4 mr-2" />
                           )}
-                          Réactiver l'accès
+                          {enrollment.payment_status === "revoked" ? "Réactiver l'accès" : "Valider l'inscription"}
                         </Button>
                       )}
 
