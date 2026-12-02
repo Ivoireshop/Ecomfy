@@ -1,0 +1,2 @@
+# Exécuté sur le VPS (Linux) : garder des fins de ligne LF.
+*.sh text eol=lf
