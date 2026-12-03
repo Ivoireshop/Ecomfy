@@ -3,7 +3,6 @@
 // Design clean, responsive font scaling, green glowing pulse dots, and 100% real-time data integrity.
 
 import { useEffect, useRef, useState } from "react";
-import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -74,7 +73,6 @@ export default function SeoIntelligencePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#090D16] text-slate-100">
-        <Header />
         <div className="flex items-center justify-center py-32 gap-3 text-slate-400 text-sm">
           <Loader2 className="w-5 h-5 animate-spin" /> Chargement de votre boutique...
         </div>
@@ -85,7 +83,6 @@ export default function SeoIntelligencePage() {
   if (error || !shop) {
     return (
       <div className="min-h-screen bg-[#090D16] text-slate-100">
-        <Header />
         <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-4">
           <Store className="w-10 h-10 mx-auto text-slate-500" />
           <h1 className="text-xl font-space font-bold text-white">
@@ -272,16 +269,14 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 font-inter selection:bg-[#0E7C66] selection:text-white">
-      <Header />
-
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
         {/* Banner Hero */}
         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-slate-800 backdrop-blur-xl shadow-2xl space-y-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#0E7C66]/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-2">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge className="bg-[#0E7C66]/20 text-emerald-400 border border-[#0E7C66]/40 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
@@ -356,7 +351,7 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
         )}
 
         {/* Sub-Navigation Tabs Header */}
-        <div className="overflow-x-auto pb-2 scrollbar-thin">
+        <div className="overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
           <div className="flex items-center gap-2 min-w-max border-b border-slate-800 pb-3">
             {[
               { id: "overview", label: "Vue d'ensemble", icon: BarChart3 },
@@ -702,8 +697,8 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Statut de la connexion</span>
                     <span className="text-sm font-bold text-white flex items-center gap-2">
@@ -744,7 +739,7 @@ function SeoDashboard({ shop: currentShop, products, shops, onSelectShop, onRelo
                       variant={gscConnection.isConnected ? "outline" : "default"}
                       className={gscConnection.isConnected
                         ? "border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-xs px-4 py-2.5 gap-2"
-                        : "bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs px-5 py-2.5 gap-2"}
+                        : "h-auto min-h-10 whitespace-normal bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs px-5 py-2.5 gap-2"}
                     >
                       <Key className="w-4 h-4" />
                       <span>{gscConnection.isConnected ? "Re-connecter Google" : "Connecter Google Search Console"}</span>

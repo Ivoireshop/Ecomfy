@@ -96,7 +96,16 @@ const DeliveryRegisterPage = lazyWithRetry(() => import("./pages/DeliveryRegiste
 const DeliveryStatusPage = lazyWithRetry(() => import("./pages/DeliveryStatusPage"));
 const DeliveryAdminPage = lazyWithRetry(() => import("./pages/DeliveryAdminPage"));
 const DeliveryPartnerDashboard = lazyWithRetry(() => import("./pages/DeliveryPartnerDashboard"));
+const DeliveryDirectoryPage = lazyWithRetry(() => import("./pages/DeliveryDirectoryPage"));
+const DeliveryFieldVisitsPage = lazyWithRetry(() => import("./pages/DeliveryFieldVisitsPage"));
+const DeliveryFeesPage = lazyWithRetry(() => import("./pages/DeliveryFeesPage"));
+const DeliveryPremiumPage = lazyWithRetry(() => import("./pages/DeliveryPremiumPage"));
+const DeliveryAdminFeesPage = lazyWithRetry(() => import("./pages/DeliveryAdminFeesPage"));
+const DeliveryAdminFinancePage = lazyWithRetry(() => import("./pages/DeliveryAdminFinancePage"));
+const DeliveryAgentPage = lazyWithRetry(() => import("./pages/DeliveryAgentPage"));
 const DeliveryResubmissionPage = lazyWithRetry(() => import("./pages/DeliveryResubmissionPage"));
+const DeliveryJoinPage = lazyWithRetry(() => import("./pages/DeliveryJoinPage"));
+const DeliveryOperationsPage = lazyWithRetry(() => import("./pages/DeliveryOperationsPage"));
 const EcomfyPay = lazyWithRetry(() => import("./pages/EcomfyPay"));
 const EcomfyPayCheckout = lazyWithRetry(() => import("./pages/EcomfyPayCheckout"));
 const EcomfyPaySandboxCheckout = lazyWithRetry(() => import("./pages/EcomfyPaySandboxCheckout"));
@@ -456,7 +465,16 @@ const AppContent = () => {
           <Route path="/delivery/register" element={<ProtectedRoute><DeliveryRegisterPage /></ProtectedRoute>} />
           <Route path="/delivery/status" element={<ProtectedRoute><DeliveryStatusPage /></ProtectedRoute>} />
           <Route path="/delivery/resubmit" element={<ProtectedRoute><DeliveryResubmissionPage /></ProtectedRoute>} />
+          <Route path="/delivery/join" element={<ProtectedRoute><DeliveryJoinPage /></ProtectedRoute>} />
           <Route path="/delivery-admin" element={<ProtectedRoute><DeliveryAdminPage /></ProtectedRoute>} />
+          <Route path="/delivery-admin/operations" element={<ProtectedRoute><DeliveryOperationsPage /></ProtectedRoute>} />
+          <Route path="/delivery-admin/visits" element={<ProtectedRoute><DeliveryFieldVisitsPage /></ProtectedRoute>} />
+          <Route path="/delivery-admin/fees" element={<ProtectedRoute><DeliveryAdminFeesPage /></ProtectedRoute>} />
+          <Route path="/delivery-admin/finance" element={<ProtectedRoute><DeliveryAdminFinancePage /></ProtectedRoute>} />
+          <Route path="/delivery/fees" element={<ProtectedRoute><DeliveryFeesPage /></ProtectedRoute>} />
+          <Route path="/delivery/premium" element={<ProtectedRoute><DeliveryPremiumPage /></ProtectedRoute>} />
+          <Route path="/delivery-agent" element={<ProtectedRoute><DeliveryAgentPage /></ProtectedRoute>} />
+          <Route path="/delivery/directory" element={<ProtectedRoute><DeliveryDirectoryPage /></ProtectedRoute>} />
           <Route path="/delivery/partner-dashboard" element={<ProtectedRoute><DeliveryPartnerDashboard /></ProtectedRoute>} />
 
           <Route path="/delivery/driver" element={<ProtectedRoute><DriverApp /></ProtectedRoute>}>
@@ -477,7 +495,7 @@ const AppContent = () => {
   );
 };
 
-const PUBLIC_PAGES = ["/", "/auth", "/reset-password", "/privacy-policy", "/terms-of-service", "/cookies-policy", "/api-documentation", "/developers/ecomfy-pay", "/docs", "/documentation", "/legal-notice", "/visuels-publicitaires", "/videos-publicitaires", "/boutiques-ecommerce", "/demo", "/tutorial", "/health", "/healthz"];
+const PUBLIC_PAGES = ["/", "/auth", "/reset-password", "/privacy-policy", "/terms-of-service", "/cookies-policy", "/api-documentation", "/developers/ecomfy-pay", "/docs", "/documentation", "/legal-notice", "/unsubscribe", "/accept-shop-invite", "/payment-success", "/visuels-publicitaires", "/videos-publicitaires", "/boutiques-ecommerce", "/demo", "/tutorial", "/health", "/healthz"];
 
 // Prefetch heavy authenticated chunks during idle time so the first
 // in-dashboard navigation is instant. No-op on slow connections / save-data.
@@ -640,7 +658,8 @@ const AffiliateReferralSync = () => {
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+      {/* Thème clair imposé : le mode sombre n'est pas terminé (menu, titres et cartes illisibles). */}
+      <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light">
         <TooltipProvider>
           <Toaster />
           <Sonner />

@@ -427,7 +427,7 @@ export default function CoursesManager() {
                   onClick={() => { setSelectedCourse(course); setActiveTab("modules"); }}
                 >
                   <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-4 flex-1">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
                       {course.image_url ? (
                         <img
                           src={course.image_url}
@@ -444,7 +444,7 @@ export default function CoursesManager() {
                         {course.short_description && (
                           <p className="text-sm text-muted-foreground truncate">{course.short_description}</p>
                         )}
-                        <div className="flex items-center gap-3 mt-1">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                           <span className="text-sm font-medium">
                             {course.price > 0 ? `${course.price.toLocaleString()} ${course.currency}` : "Gratuite"}
                           </span>
@@ -457,7 +457,7 @@ export default function CoursesManager() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       <Badge variant={course.is_published ? "default" : "secondary"}>
                         {course.is_published ? "Publiée" : "Brouillon"}
                       </Badge>
@@ -610,6 +610,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
   const runStudentAction = async (
     enrollmentId: string,
     action: "revoke" | "restore" | "delete",
+    successMessage?: string,
   ) => {
     setActionKey(`${action}-${enrollmentId}`);
 
@@ -643,7 +644,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
         return;
       }
 
-      toast.success(result.message || "Action effectuée");
+      toast.success(successMessage || result.message || "Action effectuée");
       loadEnrollments();
     } catch (error: any) {
       toast.error(error?.message || "Action impossible");
@@ -763,7 +764,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
           <div className="space-y-3">
             {enrollments.map((enrollment) => (
               <Card key={enrollment.id}>
-                <CardContent className="py-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <CardContent className="py-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <div className="min-w-0">
                     <div className="font-medium break-words">{enrollment.student_name}</div>
                     <div className="text-sm text-muted-foreground break-all">{enrollment.student_email}</div>
@@ -772,9 +773,9 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-2 md:items-end">
+                  <div className="flex flex-col items-start gap-2 xl:items-end">
                     {getStatusBadge(enrollment.payment_status)}
-                    <div className="flex flex-wrap gap-2 md:justify-end">
+                    <div className="flex flex-wrap gap-2 xl:justify-end">
                       <Button
                         size="sm"
                         variant="outline"
@@ -807,7 +808,12 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => runStudentAction(enrollment.id, "restore")}
+                          onClick={() => runStudentAction(
+                            enrollment.id,
+                            "restore",
+                            // Même action côté serveur : seuls les libellés distinguent une première validation d'une réactivation.
+                            enrollment.payment_status === "revoked" ? undefined : "Inscription validée.",
+                          )}
                           disabled={actionKey !== null}
                         >
                           {actionKey === `restore-${enrollment.id}` ? (
@@ -815,7 +821,7 @@ function StudentsSendSection({ courseId, courseTitle }: { courseId: string; cour
                           ) : (
                             <Eye className="h-4 w-4 mr-2" />
                           )}
-                          Réactiver l'accès
+                          {enrollment.payment_status === "revoked" ? "Réactiver l'accès" : "Valider l'inscription"}
                         </Button>
                       )}
 

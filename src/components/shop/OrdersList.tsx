@@ -1,111 +1,77 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ShoppingCart, Phone, MessageCircle, MapPin, Mail, Home, User, Copy, Check, Search, FileSpreadsheet, Printer, Truck, Send, Lock, CreditCard, CalendarDays, Clock, Calendar as CalendarIcon } from "lucide-react";
+import { ShoppingCart, Phone, MapPin, Mail, User, Search, FileSpreadsheet, Printer, Truck, Lock, CreditCard, CalendarDays, Clock, Loader2, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { openDeliveryProof } from "@/lib/deliveryRpc";
 import * as XLSX from "xlsx";
 import { PushToDeliveryModal } from "./PushToDeliveryModal";
+import DispatchOrderModal from "@/components/delivery/DispatchOrderModal";
+import DispatchTrackingBoard, { DISPATCH_STATUS_LABELS } from "@/components/delivery/DispatchTrackingBoard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useShopDispatches } from "@/hooks/useShopDispatches";
+import { activeDispatchByOrder } from "@/lib/shopDispatches";
 import { StoreRestrictedLockScreen } from "./StoreRestrictedLockScreen";
 import { ScheduleDeliveryModal } from "./ScheduleDeliveryModal";
-
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  new: { label: "Nouveau", color: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300" },
-  pending: { label: "En attente", color: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300" },
-  confirmed: { label: "Confirmé", color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300" },
-  processing: { label: "En traitement", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300" },
-  shipped: { label: "Expédié", color: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300" },
-  delivered: { label: "Livré", color: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300" },
-  cancelled: { label: "Annulé", color: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300" },
-  returned: { label: "Retourné", color: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300" },
-};
-
-// Une commande terminée ou annulée ne peut plus être confiée à un livreur.
-const NOT_SHIPPABLE = new Set(["delivered", "cancelled", "returned"]);
-// Une livraison déjà récupérée, en route ou terminée ne se relance pas (refusé par le serveur).
-const DELIVERY_IN_PROGRESS = new Set(["picked_up", "in_transit", "delivered"]);
+import { ListPagination } from "@/components/ListPagination";
+import { usePagedList } from "@/hooks/usePagedList";
+import {
+  fetchAllShopOrders, fetchShopOrdersPage, type DeliveryDateCounts, type DeliveryDateFilter, type ShopOrder as Order,
+} from "@/lib/shopOrders";
+import { OrdersTable } from "./OrdersTable";
+import { deliveryStatusLabel, shippingOptions, STATUS_MAP } from "./orderDisplay";
+import { ContactButtons, OrderMoreMenu, OrderStatusSelect, ShipMenu } from "./OrderActions";
 
 import { getOrderScheduleInfo } from "@/lib/utils";
 import { cleanSelectedVariants } from "@/lib/productVariants";
 
-interface Order {
-  id: string;
-  order_number: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email: string | null;
-  customer_address: string | null;
-  customer_city: string | null;
-  total: number;
-  promo_code?: string | null;
-  discount_amount?: number | null;
-  payment_method: string;
-  payment_status: string;
-  order_status: string;
-  is_read: boolean;
-  created_at: string;
-  products_summary?: string | null;
-  scheduled_delivery_date?: string | null;
-  internal_delivery_note?: string | null;
-  notes?: string | null;
-  order_items?: { id: string; product_name: string; quantity: number; unit_price: number; total_price: number; product_image_url: string | null; selected_variants?: Record<string, string> | null }[];
-  order_deliveries?: {
-    status: string;
-    failure_reason?: string | null;
-    pod_signature_url?: string | null;
-    pod_photo_url?: string | null;
-    payment?: { amount_collected: number; status: "collected_by_driver" | "remitted_to_company" | "remitted_to_shop" } | null;
-    driver?: {
-      name: string;
-      phone: string;
-    } | null;
-    provider?: {
-      company_name: string;
-    } | null;
-  }[] | null;
-}
+const ORDERS_PAGE_SIZE = 20;
+
+type OrdersView = "cards" | "list";
+const VIEW_KEY = "ecomfy_orders_view";
+const savedView = (): OrdersView => {
+  try { return window.localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; }
+};
 
 interface OrdersListProps {
-  orders: Order[];
   shopId: string;
-  onUpdateStatus: (orderId: string, status: string) => void;
-  onMarkRead: (orderId: string) => void;
+  /** Change quand les commandes de la boutique changent : la page affichée est relue. */
+  revision: number;
+  /** Renvoie false si le statut n'a pas changé. */
+  onUpdateStatus: (orderId: string, status: string) => Promise<boolean>;
+  /** Renvoie false si la commande n'a pas été marquée comme lue. */
+  onMarkRead: (orderId: string) => Promise<boolean>;
   onOrderUpdated?: () => void;
   isRestricted?: boolean;
 }
 
-export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrderUpdated, isRestricted = false }: OrdersListProps) {
+export function OrdersList({ shopId, revision, onUpdateStatus, onMarkRead, onOrderUpdated, isRestricted = false }: OrdersListProps) {
   const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [pushModalOpen, setPushModalOpen] = useState(false);
   const [orderToPush, setOrderToPush] = useState<string | null>(null);
-  
+  const [orderToDispatch, setOrderToDispatch] = useState<Order | null>(null);
+  const [tab, setTab] = useState("orders");
+  const { dispatches, loading: dispatchesLoading, error: dispatchesError, revision: dispatchesRevision, reload: reloadDispatches } = useShopDispatches(shopId);
+  const activeDispatches = useMemo(() => activeDispatchByOrder(dispatches), [dispatches]);
+
   // Delivery Schedule state & modals
   const [scheduleModalOrder, setScheduleModalOrder] = useState<Order | null>(null);
-  const [deliveryFilter, setDeliveryFilter] = useState<string>("all");
-  const [localOrdersState, setLocalOrdersState] = useState<Record<string, { date: string | null; note: string | null }>>({});
-
-  useEffect(() => {
-    // Sync local state when incoming orders prop updates from Supabase Realtime
-    setLocalOrdersState((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      orders.forEach((o) => {
-        if (next[o.id]) {
-          const dbSchedule = getOrderScheduleInfo(o);
-          if (dbSchedule.date === next[o.id].date && dbSchedule.note === next[o.id].note) {
-            delete next[o.id];
-            changed = true;
-          }
-        }
-      });
-      return changed ? next : prev;
-    });
-  }, [orders]);
+  const [deliveryFilter, setDeliveryFilter] = useState<DeliveryDateFilter>("all");
+  // Null tant qu'aucune lecture n'a réussi : on n'affiche pas « 0 » pour un nombre inconnu.
+  const [summary, setSummary] = useState<{ shopTotal: number; counts: DeliveryDateCounts; restricted: boolean } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const listTop = useRef<HTMLDivElement>(null);
+  // Cartes ou liste : le choix est retenu sur cet appareil.
+  const [view, setView] = useState<OrdersView>(savedView);
+  const chooseView = (next: OrdersView) => {
+    setView(next);
+    try { window.localStorage.setItem(VIEW_KEY, next); } catch { /* stockage indisponible : choix non retenu */ }
+  };
 
   const formatISODate = (d: Date): string => {
     const year = d.getFullYear();
@@ -130,6 +96,60 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
   };
   const tomorrowISO = addDaysISO(todayISO, 1);
   const afterTomorrowISO = addDaysISO(todayISO, 2);
+
+  const list = usePagedList<Order>({
+    pageSize: ORDERS_PAGE_SIZE,
+    search,
+    filterKey: JSON.stringify([shopId, deliveryFilter]),
+    // Les changements de commande et le passage à un nouveau jour relisent la page affichée.
+    refreshKey: `${revision}|${todayISO}`,
+    enabled: !isRestricted,
+    fetchPage: async ({ page, pageSize, search: query }) => {
+      const result = await fetchShopOrdersPage({ shopId, search: query, delivery: deliveryFilter, today: todayISO }, page, pageSize);
+      setSummary({ shopTotal: result.shopTotal, counts: result.counts, restricted: result.restricted });
+      return result;
+    },
+  });
+  const counts: Record<keyof DeliveryDateCounts, number | string> = summary?.counts ?? { today: "–", tomorrow: "–", scheduled: "–", unscheduled: "–" };
+  const shopTotal = summary?.shopTotal ?? "–";
+  const filtering = !!list.search || deliveryFilter !== "all";
+
+  // Statut, lecture et date prévue affichés dès l'action, avant la réponse du serveur ; oubliés à la relecture.
+  const [pending, setPending] = useState<Record<string, Partial<Order>>>({});
+  const [pendingSchedule, setPendingSchedule] = useState<Record<string, { date: string | null; note: string | null }>>({});
+  useEffect(() => { setPending({}); setPendingSchedule({}); }, [list.rows]);
+
+  const rows = list.rows.map((o) => {
+    const merged = { ...o, ...pending[o.id] };
+    const schedule = pendingSchedule[o.id] ?? getOrderScheduleInfo(merged);
+    return { ...merged, scheduled_delivery_date: schedule.date, internal_delivery_note: schedule.note };
+  });
+
+  const applyChange = async (orderId: string, change: Partial<Order>, save: () => Promise<boolean>) => {
+    setPending((prev) => ({ ...prev, [orderId]: { ...prev[orderId], ...change } }));
+    if (!(await save())) {
+      setPending((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
+    }
+  };
+  const changeStatus = (orderId: string, status: string) =>
+    applyChange(orderId, { order_status: status, is_read: true }, () => onUpdateStatus(orderId, status));
+  const markRead = (orderId: string) => applyChange(orderId, { is_read: true }, () => onMarkRead(orderId));
+
+  // Date de livraison en court, pour la vue en liste.
+  const shortDelivery = (date?: string | null) => {
+    const badge = getDeliveryBadge(date);
+    const text = date ? badge.label.replace(/^Livraison prévue (le )?/, "").replace(/ !$/, "") : "Non définie";
+    return { short: text.charAt(0).toUpperCase() + text.slice(1), className: badge.className };
+  };
+
+  const changePage = (page: number) => {
+    list.setPage(page);
+    listTop.current?.scrollIntoView({ block: "start" });
+  };
 
   const getDeliveryBadge = (scheduledDate?: string | null) => {
     if (!scheduledDate) {
@@ -183,67 +203,6 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
       icon: CalendarDays,
     };
   };
-
-  const normalized = (v: string | null | undefined) =>
-    (v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-  // Compute counts for summary indicator cards
-  const counts = useMemo(() => {
-    let todayCount = 0;
-    let tomorrowCount = 0;
-    let scheduledCount = 0;
-    let unscheduledCount = 0;
-
-    orders.forEach((o) => {
-      const override = localOrdersState[o.id];
-      const schedule = override !== undefined ? override : getOrderScheduleInfo(o);
-      const date = schedule.date;
-      if (!date) {
-        unscheduledCount++;
-      } else {
-        scheduledCount++;
-        if (date === todayISO) todayCount++;
-        if (date === tomorrowISO) tomorrowCount++;
-      }
-    });
-
-    return { todayCount, tomorrowCount, scheduledCount, unscheduledCount };
-  }, [orders, localOrdersState, todayISO, tomorrowISO]);
-
-  const filteredOrders = useMemo(() => {
-    let result = orders.map((o) => {
-      const override = localOrdersState[o.id];
-      const schedule = override !== undefined ? override : getOrderScheduleInfo(o);
-      return {
-        ...o,
-        scheduled_delivery_date: schedule.date,
-        internal_delivery_note: schedule.note,
-      };
-    });
-
-    if (deliveryFilter !== "all") {
-      if (deliveryFilter === "today") {
-        result = result.filter((o) => o.scheduled_delivery_date === todayISO);
-      } else if (deliveryFilter === "tomorrow") {
-        result = result.filter((o) => o.scheduled_delivery_date === tomorrowISO);
-      } else if (deliveryFilter === "scheduled") {
-        result = result.filter((o) => !!o.scheduled_delivery_date);
-      } else if (deliveryFilter === "unscheduled") {
-        result = result.filter((o) => !o.scheduled_delivery_date);
-      }
-    }
-
-    const q = normalized(search).trim();
-    if (!q) return result;
-
-    return result.filter((o) => {
-      const hay = [
-        o.order_number, o.customer_name, o.customer_phone, o.customer_email,
-        o.customer_city, o.customer_address, o.internal_delivery_note, o.notes,
-      ].map(normalized).join(" | ");
-      return hay.includes(q);
-    });
-  }, [orders, search, deliveryFilter, localOrdersState, todayISO, tomorrowISO]);
 
   const buildOrderText = (order: Order, sequence: number) => {
     const lines: string[] = [];
@@ -303,18 +262,10 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
     }
   };
 
-  // Numérotation séquentielle : la plus ancienne = #1. Calculée sur TOUTES les commandes
-  // (pas sur la liste filtrée) pour qu'un numéro ne change pas avec la recherche ou le filtre.
-  const sequenceById = useMemo(() => {
-    const map: Record<string, number> = {};
-    [...orders]
-      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-      .forEach((o, i) => { map[o.id] = i + 1; });
-    return map;
-  }, [orders]);
-
-  const buildExportRows = () => {
-    return filteredOrders.map((o) => {
+  const buildExportRows = (orders: Order[]) => {
+    return orders.map((order) => {
+      const schedule = getOrderScheduleInfo(order);
+      const o = { ...order, scheduled_delivery_date: schedule.date, internal_delivery_note: schedule.note };
       const items = o.order_items && o.order_items.length > 0
         ? o.order_items.map((it) => {
             const variants = it.selected_variants && Object.keys(it.selected_variants).length > 0
@@ -324,7 +275,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
           }).join(" ; ")
         : (o.products_summary || "");
       return {
-        "N°": sequenceById[o.id],
+        "N°": o.sequence,
         "Référence": o.order_number,
         "Date": new Date(o.created_at).toLocaleString("fr-FR"),
         "Client": o.customer_name,
@@ -341,24 +292,49 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
     });
   };
 
-  const handleExportExcel = () => {
-    if (filteredOrders.length === 0) { toast.error("Aucune commande à exporter"); return; }
+  // Toutes les commandes correspondant à la recherche et au filtre, pas seulement la page affichée.
+  const readExportOrders = () =>
+    fetchAllShopOrders({ shopId, search: search.trim(), delivery: deliveryFilter, today: todayISO });
+
+  const handleExportExcel = async () => {
+    setExporting(true);
     try {
-      const rows = buildExportRows();
+      const orders = await readExportOrders();
+      if (orders.length === 0) { toast.error("Aucune commande à exporter"); return; }
+      const rows = buildExportRows(orders);
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Commandes");
       const stamp = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `commandes-${stamp}.xlsx`);
       toast.success("Export Excel téléchargé");
-    } catch {
+    } catch (error) {
+      console.error("Failed to export orders", error);
       toast.error("Erreur lors de l'export Excel");
+    } finally {
+      setExporting(false);
     }
   };
 
-  const handlePrint = () => {
-    if (filteredOrders.length === 0) { toast.error("Aucune commande à imprimer"); return; }
-    const rows = buildExportRows();
+  const handlePrint = async () => {
+    // La fenêtre doit s'ouvrir pendant le clic : après la lecture, le navigateur la bloquerait.
+    const w = window.open("", "_blank");
+    if (!w) { toast.error("Activez les pop-ups pour imprimer"); return; }
+    w.document.write("<p style=\"font-family:Arial,sans-serif\">Préparation des commandes…</p>");
+    setExporting(true);
+    let orders: Order[];
+    try {
+      orders = await readExportOrders();
+    } catch (error) {
+      console.error("Failed to print orders", error);
+      w.close();
+      toast.error("Impossible de préparer l'impression");
+      return;
+    } finally {
+      setExporting(false);
+    }
+    if (orders.length === 0) { w.close(); toast.error("Aucune commande à imprimer"); return; }
+    const rows = buildExportRows(orders);
     const headers = Object.keys(rows[0]);
     const now = new Date().toLocaleString("fr-FR");
     const html = `<!doctype html><html><head><meta charset="utf-8"/><title>Commandes</title>
@@ -371,19 +347,18 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
         @media print{ @page{ size:A4 landscape; margin:12mm } }
       </style></head><body>
       <h1>Fiche des commandes</h1>
-      <div class="meta">${filteredOrders.length} commande(s) · Généré le ${now}</div>
+      <div class="meta">${orders.length} commande(s) · Généré le ${now}</div>
       <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${String((r as any)[h] ?? "").replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c] as string))}</td>`).join("")}</tr>`).join("")}</tbody>
       </table>
       <script>window.onload=()=>{setTimeout(()=>{window.print();},300)}<\/script>
       </body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) { toast.error("Activez les pop-ups pour imprimer"); return; }
+    w.document.open();
     w.document.write(html);
     w.document.close();
   };
 
-  if (isRestricted) {
+  if (isRestricted || summary?.restricted) {
     return <StoreRestrictedLockScreen shopId={shopId} isRestricted={true} />;
   }
 
@@ -412,6 +387,18 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
         </div>
       )}
 
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+      <TabsList>
+        <TabsTrigger value="orders">Commandes ({shopTotal})</TabsTrigger>
+        <TabsTrigger value="deliveries">Livraisons ({dispatches.length})</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="deliveries" className="mt-0">
+        <DispatchTrackingBoard shopId={shopId} dispatches={dispatches} loading={dispatchesLoading} error={dispatchesError}
+          revision={dispatchesRevision} onRefresh={reloadDispatches} />
+      </TabsContent>
+
+      <TabsContent value="orders" className="mt-0 space-y-4">
       {/* Delivery Schedule Indicator Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2">
         <button
@@ -427,7 +414,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
             <span className="text-xs font-bold opacity-90">Aujourd'hui</span>
             <Clock className="h-4 w-4 shrink-0" />
           </div>
-          <div className="text-xl font-black mt-1">{counts.todayCount}</div>
+          <div className="text-xl font-black mt-1">{counts.today}</div>
         </button>
 
         <button
@@ -443,7 +430,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
             <span className="text-xs font-bold opacity-90">Demain</span>
             <CalendarDays className="h-4 w-4 shrink-0" />
           </div>
-          <div className="text-xl font-black mt-1">{counts.tomorrowCount}</div>
+          <div className="text-xl font-black mt-1">{counts.tomorrow}</div>
         </button>
 
         <button
@@ -459,7 +446,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
             <span className="text-xs font-bold opacity-90">Planifiées</span>
             <CalendarDays className="h-4 w-4 shrink-0" />
           </div>
-          <div className="text-xl font-black mt-1">{counts.scheduledCount}</div>
+          <div className="text-xl font-black mt-1">{counts.scheduled}</div>
         </button>
 
         <button
@@ -475,23 +462,23 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
             <span className="text-xs font-bold opacity-90">Non planifiées</span>
             <CalendarDays className="h-4 w-4 shrink-0 opacity-60" />
           </div>
-          <div className="text-xl font-black mt-1">{counts.unscheduledCount}</div>
+          <div className="text-xl font-black mt-1">{counts.unscheduled}</div>
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-xl font-bold">Commandes ({filteredOrders.length}{search || deliveryFilter !== "all" ? ` / ${orders.length}` : ""})</h2>
+      <div ref={listTop} className="flex items-center justify-between gap-3 flex-wrap scroll-mt-4">
+        <h2 className="text-xl font-bold">Commandes ({list.loading || list.error ? "–" : list.total}{filtering ? ` / ${shopTotal}` : ""})</h2>
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-          <Select value={deliveryFilter} onValueChange={(v) => setDeliveryFilter(v)}>
+          <Select value={deliveryFilter} onValueChange={(v) => setDeliveryFilter(v as DeliveryDateFilter)}>
             <SelectTrigger className="w-full sm:w-48 h-9 text-xs font-medium">
               <SelectValue placeholder="Filtre livraison" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Toutes les dates</SelectItem>
-              <SelectItem value="today">🚨 Aujourd'hui ({counts.todayCount})</SelectItem>
-              <SelectItem value="tomorrow">⏳ Demain ({counts.tomorrowCount})</SelectItem>
-              <SelectItem value="scheduled">🗓️ Planifiées ({counts.scheduledCount})</SelectItem>
-              <SelectItem value="unscheduled">❓ Non planifiées ({counts.unscheduledCount})</SelectItem>
+              <SelectItem value="today">🚨 Aujourd'hui ({counts.today})</SelectItem>
+              <SelectItem value="tomorrow">⏳ Demain ({counts.tomorrow})</SelectItem>
+              <SelectItem value="scheduled">🗓️ Planifiées ({counts.scheduled})</SelectItem>
+              <SelectItem value="unscheduled">❓ Non planifiées ({counts.unscheduled})</SelectItem>
             </SelectContent>
           </Select>
 
@@ -504,123 +491,183 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
               className="pl-9 h-9 text-xs"
             />
           </div>
-          <Button size="sm" variant="outline" className="h-9" onClick={handleExportExcel}>
-            <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
+          <div role="group" aria-label="Affichage des commandes" className="flex h-9 items-center gap-0.5 rounded-md border bg-background p-0.5">
+            <Button size="icon" variant={view === "cards" ? "secondary" : "ghost"} className="h-8 w-8" aria-pressed={view === "cards"}
+              title="Affichage en cartes" aria-label="Affichage en cartes" onClick={() => chooseView("cards")}>
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button size="icon" variant={view === "list" ? "secondary" : "ghost"} className="h-8 w-8" aria-pressed={view === "list"}
+              title="Affichage en liste" aria-label="Affichage en liste" onClick={() => chooseView("list")}>
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
+          <Button size="sm" className="h-9 bg-emerald-600 text-white hover:bg-emerald-700" onClick={handleExportExcel} disabled={exporting}>
+            {exporting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 mr-1" />} Excel
           </Button>
-          <Button size="sm" variant="outline" className="h-9" onClick={handlePrint}>
+          <Button size="sm" className="h-9 bg-slate-800 text-white hover:bg-slate-900" onClick={handlePrint} disabled={exporting}>
             <Printer className="h-4 w-4 mr-1" /> Imprimer
           </Button>
         </div>
       </div>
-      {filteredOrders.length === 0 ? (
+      {list.loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Chargement des commandes" />
+        </div>
+      ) : list.error ? (
+        <Card className="p-8 text-center space-y-3">
+          <p className="text-sm text-muted-foreground">Les commandes n'ont pas pu être chargées.</p>
+          <Button variant="outline" size="sm" onClick={list.reload}>Réessayer</Button>
+        </Card>
+      ) : rows.length === 0 ? (
         <Card className="p-12 text-center">
           <ShoppingCart className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <h3 className="font-semibold mb-1">{search || deliveryFilter !== "all" ? "Aucun résultat pour ce filtre" : "Aucune commande"}</h3>
+          <h3 className="font-semibold mb-1">{filtering ? "Aucun résultat pour ce filtre" : "Aucune commande"}</h3>
           <p className="text-sm text-muted-foreground">
-            {search || deliveryFilter !== "all" ? "Essayez de modifier les filtres ou la recherche." : "Les commandes apparaîtront ici en temps réel"}
+            {filtering ? "Essayez de modifier les filtres ou la recherche." : "Les commandes apparaîtront ici en temps réel"}
           </p>
         </Card>
+      ) : view === "list" ? (
+        <OrdersTable
+          orders={rows}
+          activeDispatches={activeDispatches}
+          dispatchesLoading={dispatchesLoading}
+          deliveryDate={shortDelivery}
+          copiedId={copiedId}
+          onMarkRead={markRead}
+          onStatusChange={changeStatus}
+          onCopy={(order) => handleCopy(order, order.sequence)}
+          onSchedule={setScheduleModalOrder}
+          onShip={(order) => { setOrderToPush(order.id); setPushModalOpen(true); }}
+          onTransmit={setOrderToDispatch}
+          onShowTracking={() => setTab("deliveries")}
+        />
       ) : (
-        <div className="space-y-3">
-          {filteredOrders.map((order) => {
+        <div className="grid gap-3 min-[1100px]:grid-cols-2">
+          {rows.map((order) => {
             const badgeInfo = getDeliveryBadge(order.scheduled_delivery_date);
             const BadgeIcon = badgeInfo.icon;
+            const dispatch = activeDispatches.get(order.id);
+            const { canSend, canTransmit } = shippingOptions(order, dispatch, dispatchesLoading);
+            const items = order.order_items ?? [];
+            const status = STATUS_MAP[order.order_status];
+            const location = [order.customer_city, order.customer_address].filter(Boolean).join(" · ");
             return (
-              <Card key={order.id} className={`overflow-hidden ${!order.is_read ? 'ring-1 ring-primary' : ''}`} onClick={() => !order.is_read && onMarkRead(order.id)}>
-                <div className="p-3 sm:p-5">
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-3">
-                      {!order.is_read && <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />}
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold">Commande #{sequenceById[order.id]}</span>
-                          <span className="font-mono text-[11px] text-muted-foreground">{order.order_number}</span>
-                        </div>
-                        <div className="mt-1 grid gap-0.5 text-xs sm:text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1.5"><User className="h-3.5 w-3.5 shrink-0" /> <span className="font-medium text-foreground">{order.customer_name}</span></span>
-                          <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" /> {order.customer_phone}</span>
-                          {order.customer_city && (
-                            <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" /> {order.customer_city}</span>
-                          )}
-                          {order.customer_address && (
-                            <span className="flex items-center gap-1.5"><Home className="h-3.5 w-3.5 shrink-0" /> {order.customer_address}</span>
-                          )}
-                          {order.customer_email && (
-                            <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /> {order.customer_email}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold">{fmt(order.total)} FCFA</p>
-                      {order.promo_code && Number(order.discount_amount) > 0 && (
-                        <p className="text-[11px] font-medium text-emerald-700">
-                          Code {order.promo_code} : -{fmt(Number(order.discount_amount))} FCFA
-                        </p>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(order.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
+              <Card
+                key={order.id}
+                className={`flex min-w-0 flex-col overflow-hidden rounded-xl transition-shadow hover:shadow-md ${!order.is_read ? "border-l-4 border-l-primary" : ""}`}
+                onClick={() => !order.is_read && markRead(order.id)}
+              >
+                {/* En-tête : identité de la commande et montant */}
+                <div className="flex items-start justify-between gap-3 border-b bg-muted/30 px-3 py-2 sm:px-4">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    {!order.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse" aria-label="Non lue" />}
+                    <span className="text-sm font-bold">Commande #{order.sequence}</span>
+                    <Badge className={`border-0 px-2 py-0 text-[10px] font-semibold ${status?.color ?? "bg-muted text-foreground"}`}>
+                      {status?.label ?? order.order_status}
+                    </Badge>
+                    <span className="text-[11px] text-muted-foreground">
+                      <span className="font-mono">{order.order_number}</span>
+                      {" · "}
+                      {new Date(order.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </span>
                   </div>
-                  {order.order_items && order.order_items.length > 0 ? (
-                    <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
-                      {order.order_items.map((item) => (
-                        <div key={item.id} className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-1.5 text-xs whitespace-nowrap">
-                          {item.product_image_url && <img src={item.product_image_url} alt="" className="h-6 w-6 rounded object-cover" />}
-                          <span>{item.quantity}x {item.product_name}</span>
-                          {item.selected_variants && Object.keys(item.selected_variants).length > 0 && (
-                            <span className="text-primary font-medium">
-                              ({Object.entries(cleanSelectedVariants(item.selected_variants) || {}).map(([k, v]) => `${k}: ${v}`).join(", ")})
-                            </span>
-                          )}
-                          <span className="text-muted-foreground">{fmt(item.total_price)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : order.products_summary ? (
-                    <div className="mb-3 flex flex-wrap gap-2">
-                      {order.products_summary.split(" ; ").map((p, i) => (
-                        <div key={i} className="bg-muted/50 rounded-lg px-3 py-1.5 text-xs font-medium">
-                          {p}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-black">{fmt(order.total)} FCFA</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {order.payment_method === "mobile_money" ? "Mobile Money" : "À la livraison"}
+                    </p>
+                    {order.promo_code && Number(order.discount_amount) > 0 && (
+                      <p className="text-[10px] font-medium text-emerald-700">
+                        Code {order.promo_code} : -{fmt(Number(order.discount_amount))} FCFA
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Client et articles */}
+                <div className="flex-1 space-y-2 px-3 py-2 text-xs sm:px-4">
+                  <div className="min-w-0 space-y-0.5 text-muted-foreground">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
+                        <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{order.customer_name}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5"><Phone className="h-3 w-3 shrink-0" /> {order.customer_phone}</span>
+                    </p>
+                    {location && (
+                      <p className="flex items-start gap-1.5">
+                        <MapPin className="mt-0.5 h-3 w-3 shrink-0" /> <span className="break-words">{location}</span>
+                      </p>
+                    )}
+                    {order.customer_email && (
+                      <p className="flex items-center gap-1.5">
+                        <Mail className="h-3 w-3 shrink-0" /> <span className="truncate">{order.customer_email}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    {items.length > 0 ? (
+                      <ul className="space-y-1">
+                        {items.map((item) => {
+                          const variants = Object.entries(cleanSelectedVariants(item.selected_variants) || {}).map(([k, v]) => `${k}: ${v}`).join(", ");
+                          return (
+                            <li key={item.id} className="flex items-center gap-2">
+                              {item.product_image_url ? (
+                                <img src={item.product_image_url} alt="" className="h-8 w-8 shrink-0 rounded-md border object-cover" />
+                              ) : (
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-muted">
+                                  <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground" />
+                                </span>
+                              )}
+                              <p className="min-w-0 flex-1 truncate">
+                                <span className="font-medium">{item.quantity}x {item.product_name}</span>
+                                {variants && <span className="text-primary"> · {variants}</span>}
+                              </p>
+                              <span className="shrink-0 font-semibold">{fmt(item.total_price)}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : order.products_summary ? (
+                      <ul className="space-y-0.5">
+                        {order.products_summary.split(" ; ").map((p, i) => <li key={i}>{p}</li>)}
+                      </ul>
+                    ) : (
+                      <p className="text-muted-foreground">Aucun article détaillé</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Livraison : suivi, structure, date prévue */}
+                <div className="divide-y border-t">
                   {order.order_deliveries && order.order_deliveries.length > 0 && (
-                    <div className="mb-4 bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-xl p-3 sm:p-4">
-                      <div className="flex items-center gap-2 mb-2">
+                    <div className="space-y-1.5 bg-blue-50/50 px-3 py-2 dark:bg-blue-900/10 sm:px-4">
+                      <div className="flex items-center gap-2">
                         <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                        <h4 className="font-semibold text-sm text-blue-900 dark:text-blue-300">Suivi Livraison</h4>
+                        <h4 className="text-xs font-semibold text-blue-900 dark:text-blue-300">Suivi Livraison</h4>
                       </div>
                       {order.order_deliveries.map((delivery, i) => (
-                        <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-                          <div className="flex items-center gap-2">
+                        <div key={i} className="flex flex-col justify-between gap-1.5 text-xs sm:flex-row sm:flex-wrap sm:items-center">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="bg-white dark:bg-background">
-                              {delivery.status === "pending" ? (delivery.driver ? "Assigné au livreur" : "En attente d'assignation") :
-                               delivery.status === "assigned" ? "Assigné au livreur" :
-                               delivery.status === "picked_up" ? "Récupéré" :
-                               delivery.status === "in_transit" ? "En route" :
-                               delivery.status === "delivered" ? "Livré" :
-                               delivery.status === "returned" ? "Retourné" :
-                               delivery.status === "failed" ? "Échec" : delivery.status}
+                              {deliveryStatusLabel(delivery.status, !!delivery.driver)}
                             </Badge>
                             {delivery.provider && (
-                              <span className="text-muted-foreground text-xs font-medium">via {delivery.provider.company_name}</span>
+                              <span className="text-xs font-medium text-muted-foreground">via {delivery.provider.company_name}</span>
                             )}
                             {delivery.status === "failed" && delivery.failure_reason && (
                               <span className="text-xs font-medium text-red-600">{delivery.failure_reason}</span>
                             )}
                           </div>
                           {delivery.driver ? (
-                            <div className="flex items-center gap-2 text-xs font-medium bg-white dark:bg-background px-3 py-1.5 rounded-lg border shadow-sm w-fit">
+                            <div className="flex w-fit items-center gap-2 rounded-lg border bg-white px-2 py-1 text-xs font-medium dark:bg-background">
                               <User className="h-3.5 w-3.5 text-muted-foreground" />
                               <span>{delivery.driver.name}</span>
                               {delivery.driver.phone && (
                                 <>
                                   <span className="text-muted-foreground">•</span>
-                                  <a href={`tel:${delivery.driver.phone}`} className="text-primary hover:underline flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                                  <a href={`tel:${delivery.driver.phone}`} className="flex items-center gap-1 text-primary hover:underline" onClick={e => e.stopPropagation()}>
                                     <Phone className="h-3 w-3" />
                                     {delivery.driver.phone}
                                   </a>
@@ -628,7 +675,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs text-muted-foreground italic">Aucun livreur assigné</span>
+                            <span className="text-xs italic text-muted-foreground">Aucun livreur assigné</span>
                           )}
                           {delivery.payment && (
                             <span className="text-xs font-medium text-amber-700" data-testid="delivery-cash-line">
@@ -640,7 +687,7 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
                           {delivery.status === "delivered" && (delivery.pod_signature_url || delivery.pod_photo_url) && (
                             <button
                               type="button"
-                              className="text-xs text-primary hover:underline w-fit"
+                              className="w-fit text-xs text-primary hover:underline"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openDeliveryProof((delivery.pod_signature_url || delivery.pod_photo_url) as string)
@@ -655,95 +702,61 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
                     </div>
                   )}
 
-                  {/* Scheduled Delivery Status & Quick Action Bar */}
-                  <div className="mb-3 p-3 rounded-2xl bg-indigo-50/30 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap min-w-0">
-                      <Badge className={`gap-1.5 px-3 py-1 text-xs font-bold rounded-xl ${badgeInfo.className}`}>
+                  {dispatch && (
+                    <div className="flex items-center justify-between gap-2 bg-emerald-50/60 px-3 py-1.5 text-xs dark:bg-emerald-950/20 sm:px-4">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <Truck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        Confiée à <span className="font-semibold">{dispatch.company?.company_name ?? "une structure"}</span>
+                        <Badge variant="outline" className="border-emerald-300 bg-white px-2 py-0 text-[10px] text-emerald-700 dark:bg-background">
+                          {DISPATCH_STATUS_LABELS[dispatch.status] ?? dispatch.status}
+                        </Badge>
+                      </span>
+                      <button type="button" className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline" onClick={(e) => { e.stopPropagation(); setTab("deliveries"); }}>
+                        Voir le suivi
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1 sm:px-4">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <Badge className={`gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${badgeInfo.className}`}>
                         <BadgeIcon className="h-3.5 w-3.5 shrink-0" />
                         <span>{badgeInfo.label}</span>
                       </Badge>
                       {order.internal_delivery_note && (
-                        <span className="text-xs font-medium text-amber-900 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-800 px-2.5 py-1 rounded-xl flex items-center gap-1 max-w-sm truncate" title={order.internal_delivery_note}>
+                        <span className="flex max-w-sm items-center gap-1 truncate rounded-lg border border-amber-300/60 bg-amber-100/70 px-2.5 py-1 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300" title={order.internal_delivery_note}>
                           <Phone className="h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" />
                           <span className="truncate">{order.internal_delivery_note}</span>
                         </span>
                       )}
                     </div>
-
                     <Button
                       size="sm"
-                      variant="outline"
-                      className="h-8 text-xs font-bold rounded-xl gap-1.5 border-indigo-300 text-indigo-700 bg-white hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-slate-900 dark:hover:bg-indigo-950 shadow-sm"
+                      variant="ghost"
+                      className="h-7 gap-1.5 px-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950"
                       onClick={(e) => {
                         e.stopPropagation();
                         setScheduleModalOrder(order);
                       }}
                     >
-                      <CalendarDays className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <CalendarDays className="h-3.5 w-3.5" />
                       <span>{order.scheduled_delivery_date ? "Modifier la date" : "Planifier la livraison"}</span>
                     </Button>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <Select value={order.order_status} onValueChange={(v) => onUpdateStatus(order.id, v)}>
-                      <SelectTrigger className="w-full sm:w-44 h-10 min-h-10"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(STATUS_MAP).map(([key, val]) => (
-                          <SelectItem key={key} value={key}>{val.label}</SelectItem>
-                        ))}
-                        {!STATUS_MAP[order.order_status] && (
-                          <SelectItem value={order.order_status}>{order.order_status}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <Badge variant={order.payment_method === "mobile_money" ? "default" : "outline"} className="text-xs">
-                      {order.payment_method === "mobile_money" ? "Mobile Money" : "À la livraison"}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-10 min-h-10 flex-1 sm:flex-none"
-                      onClick={(e) => { e.stopPropagation(); handleCopy(order, sequenceById[order.id]); }}
-                    >
-                      {copiedId === order.id ? (
-                        <><Check className="h-4 w-4 mr-1" /> Copié</>
-                      ) : (
-                        <><Copy className="h-4 w-4 mr-1" /> Copier</>
-                      )}
-                    </Button>
-                    {order.customer_phone && (
-                      <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
-                        {!NOT_SHIPPABLE.has(order.order_status) && !order.order_deliveries?.some((d) => DELIVERY_IN_PROGRESS.has(d.status)) && (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="h-10 min-h-10 flex-1 sm:flex-none"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOrderToPush(order.id);
-                              setPushModalOpen(true);
-                            }}
-                          >
-                            <Send className="h-4 w-4 mr-1" /> Expédier
-                          </Button>
-                        )}
-                        <Button asChild size="sm" variant="outline" className="h-10 min-h-10 flex-1 sm:flex-none">
-                          <a href={`tel:${order.customer_phone.replace(/[^0-9+]/g, "")}`} onClick={(e) => e.stopPropagation()}>
-                            <Phone className="h-4 w-4 mr-1" /> Appeler
-                          </a>
-                        </Button>
-                        <Button asChild size="sm" className="h-10 min-h-10 flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white">
-                          <a
-                            href={`https://wa.me/${order.customer_phone.replace(/[^0-9+]/g, "").replace(/^\+/, "")}?text=${encodeURIComponent(`Bonjour ${order.customer_name}, je vous contacte au sujet de votre commande ${order.order_number}.`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
-                          </a>
-                        </Button>
-                      </div>
-                    )}
+                {/* Actions : statut et contact à gauche, envoi à droite */}
+                <div className="flex items-center justify-between gap-1 border-t bg-muted/30 px-3 py-2 [container-type:inline-size] sm:px-4">
+                  <div className="flex min-w-0 items-center gap-1">
+                    <OrderStatusSelect order={order} onChange={(v) => changeStatus(order.id, v)} className="w-[112px] shrink" />
+                    <ContactButtons order={order} />
+                  </div>
+                  <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <ShipMenu canSend={canSend} canTransmit={canTransmit}
+                      onShip={() => { setOrderToPush(order.id); setPushModalOpen(true); }} onTransmit={() => setOrderToDispatch(order)} />
+                    <OrderMoreMenu order={order} copied={copiedId === order.id} onCopy={() => handleCopy(order, order.sequence)}
+                      onSchedule={() => setScheduleModalOrder(order)} onMarkRead={() => markRead(order.id)}
+                      onShowTracking={dispatch ? () => setTab("deliveries") : undefined} />
                   </div>
                 </div>
               </Card>
@@ -751,7 +764,12 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
           })}
         </div>
       )}
-      
+      {!list.loading && !list.error && (
+        <ListPagination page={list.page} pageSize={list.pageSize} total={list.total} onPageChange={changePage} />
+      )}
+      </TabsContent>
+      </Tabs>
+
       {pushModalOpen && orderToPush && (
         <PushToDeliveryModal
           isOpen={pushModalOpen}
@@ -767,13 +785,33 @@ export function OrdersList({ orders, shopId, onUpdateStatus, onMarkRead, onOrder
         />
       )}
 
+      {orderToDispatch && (
+        <DispatchOrderModal
+          isOpen
+          onClose={() => setOrderToDispatch(null)}
+          order={{
+            id: orderToDispatch.id,
+            shop_id: shopId,
+            customer_name: orderToDispatch.customer_name,
+            customer_phone: orderToDispatch.customer_phone,
+            delivery_address: orderToDispatch.customer_address || "",
+            city: orderToDispatch.customer_city || "",
+            total_amount: orderToDispatch.total,
+          }}
+          onSuccess={() => {
+            reloadDispatches();
+            if (onOrderUpdated) onOrderUpdated();
+          }}
+        />
+      )}
+
       {scheduleModalOrder && (
         <ScheduleDeliveryModal
           isOpen={!!scheduleModalOrder}
           onClose={() => setScheduleModalOrder(null)}
           order={scheduleModalOrder}
           onSaveSuccess={(orderId, deliveryDate, note) => {
-            setLocalOrdersState((prev) => ({
+            setPendingSchedule((prev) => ({
               ...prev,
               [orderId]: { date: deliveryDate, note },
             }));

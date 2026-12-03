@@ -185,12 +185,12 @@ export function DashboardVideoBanner({ firstName = "Cher Vendeur" }: DashboardVi
             <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
             <span>Vidéo Officielle Ecomfy</span>
           </div>
-          <span className="hidden sm:inline-block text-xs text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full font-medium">
+          <span className="hidden lg:inline-block text-xs text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full font-medium">
             🏆 Bonus Vendeurs & Trophée du Mois
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={handleToggleMinimize}
             className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors text-xs font-medium flex items-center gap-1"
@@ -219,7 +219,7 @@ export function DashboardVideoBanner({ firstName = "Cher Vendeur" }: DashboardVi
               Bienvenue sur votre Espace, <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">{firstName}</span> ! 🚀
             </h2>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mt-2">
-              Regardez cette vidéo de présentation pour découvrir comment maximiser votre chiffre d'affaires, débloquer des bonus exclusifs et faire partie des **Meilleurs Vendeurs du Mois** pour remporter nos trophées officiels !
+              Regardez cette vidéo de présentation pour découvrir comment maximiser votre chiffre d'affaires, débloquer des bonus exclusifs et faire partie des <strong className="text-white">Meilleurs Vendeurs du Mois</strong> pour remporter nos trophées officiels !
             </p>
           </div>
 

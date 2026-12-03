@@ -20,11 +20,11 @@ export default function DriverApp() {
   const navItems = [
     { icon: Package, label: "Missions", path: "/delivery/driver" },
     { icon: ScanLine, label: "Scanner", path: "/delivery/driver/scanner" },
-    { icon: UserCircle, label: "Profil", path: "/delivery/driver/profile" },
+    { icon: UserCircle, label: "Profil", path: "/profile" },
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50">
+    <div className="env-screen flex flex-col h-screen bg-slate-50">
       {/* Header */}
       <header className="bg-primary text-primary-foreground p-4 shadow-md z-10 flex items-center justify-between">
         <h1 className="font-bold text-lg">Ecomfy Driver</h1>

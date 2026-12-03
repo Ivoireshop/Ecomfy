@@ -149,7 +149,7 @@ export default function ShopThemesManager({ shop, setShop, products, onCustomize
       <section>
         <h2 className="text-sm font-semibold text-muted-foreground mb-3">Thème actuel</h2>
         <div className="rounded-xl border bg-card p-5 md:p-6">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
+          <div className="flex flex-col xl:flex-row gap-6 items-start">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="text-xl font-bold">{activeMeta ? activeMeta.name : "Classique (par défaut)"}</div>
@@ -384,7 +384,7 @@ function ThemeCard({
         </div>
         <div className="text-xs text-muted-foreground mt-1">par Ecomfy</div>
         <p className="text-sm text-muted-foreground mt-2 line-clamp-2 flex-1">{meta.description}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-2">
           <Button size="sm" variant="outline" onClick={onPreview}>
             <Eye className="h-4 w-4 mr-1" /> Prévisualiser
           </Button>

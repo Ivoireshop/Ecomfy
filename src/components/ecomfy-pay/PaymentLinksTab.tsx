@@ -1,3 +1,4 @@
+import QRCode from "react-qr-code";
 import React, { useState, useEffect } from "react";
 import { PaymentLink } from "@/types/ecomfyPay";
 import { Button } from "@/components/ui/button";
@@ -362,13 +363,9 @@ export const PaymentLinksTab: React.FC<PaymentLinksTabProps> = ({
             </DialogHeader>
 
             <div className="bg-white p-4 rounded-3xl border-2 border-slate-200 shadow-md inline-block mx-auto">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(
-                  `${window.location.origin}/pay/${qrModalLink.link_key}`
-                )}`}
-                alt="QR Code Paiement Livreur"
-                className="w-52 h-52 mx-auto"
-              />
+              <div role="img" aria-label="QR Code Paiement Livreur" className="w-52 h-52 mx-auto">
+                <QRCode value={`${window.location.origin}/pay/${qrModalLink.link_key}`} viewBox="0 0 256 256" style={{ width: "100%", height: "100%" }} />
+              </div>
             </div>
 
             <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1">

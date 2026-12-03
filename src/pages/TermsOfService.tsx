@@ -53,7 +53,7 @@ export default function TermsOfService() {
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">
-              Les présentes conditions régissent l'utilisation de la plateforme e-commerce multi-tenant **Ecomfy** (`ecomfy.cloud`), la création de boutiques en ligne, l'utilisation du Studio IA, la souscription aux abonnements SaaS et l'Académie Ecomfy.
+              Les présentes conditions régissent l'utilisation de la plateforme e-commerce multi-tenant <strong>Ecomfy</strong> (<code>ecomfy.cloud</code>), la création de boutiques en ligne, l'utilisation du Studio IA, la souscription aux abonnements SaaS et l'Académie Ecomfy.
             </p>
 
             {/* Official Support Email Cards */}
@@ -101,7 +101,7 @@ export default function TermsOfService() {
               <h2 className="text-xl font-space font-bold text-white">1. Objet et Acceptation des Conditions</h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Les présentes Conditions Générales d'Utilisation (CGU/CGV) s'appliquent sans restriction ni réserve à tout accès ou utilisation des services proposés par **Ecomfy**. En vous inscrivant ou en déployant une boutique en ligne, vous reconnaissez avoir pris connaissance et accepté l'intégralité des présentes conditions.
+              Les présentes Conditions Générales d'Utilisation (CGU/CGV) s'appliquent sans restriction ni réserve à tout accès ou utilisation des services proposés par <strong>Ecomfy</strong>. En vous inscrivant ou en déployant une boutique en ligne, vous reconnaissez avoir pris connaissance et accepté l'intégralité des présentes conditions.
             </p>
           </section>
 
@@ -140,10 +140,10 @@ export default function TermsOfService() {
               <h2 className="text-xl font-space font-bold text-white">3. Conditions d'Abonnement et Tarification SaaS</h2>
             </div>
             <ul className="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside pl-2">
-              <li>**Frais d'activation boutique** : L'activation initiale d'une boutique est soumise au tarif unique de 1 300 FCFA (2$ USD).</li>
-              <li>**Abonnement VIP Ecomfy (35 000 FCFA / mois)** : Donne un accès illimité au Studio IA, aux domaines personnalisés et à l'intégralité des masterclasses de l'Espace Étudiant.</li>
-              <li>**Formations Achetées à l'Unité** : Les masterclasses achetées individuellement restent débloquées à vie dans l'Espace Étudiant du compte acquéreur.</li>
-              <li>**Paiements sécurisés** : Effectués via Mobile Money (Wave, Orange Money, MTN, Moov via CinetPay) ou Carte bancaire (Stripe).</li>
+              <li><strong>Frais d'activation boutique</strong> : L'activation initiale d'une boutique est soumise au tarif unique de 1 300 FCFA (2$ USD).</li>
+              <li><strong>Abonnement VIP Ecomfy (35 000 FCFA / mois)</strong> : Donne un accès illimité au Studio IA, aux domaines personnalisés et à l'intégralité des masterclasses de l'Espace Étudiant.</li>
+              <li><strong>Formations Achetées à l'Unité</strong> : Les masterclasses achetées individuellement restent débloquées à vie dans l'Espace Étudiant du compte acquéreur.</li>
+              <li><strong>Paiements sécurisés</strong> : Effectués via Mobile Money (Wave, Orange Money, MTN, Moov via CinetPay) ou Carte bancaire (Stripe).</li>
             </ul>
           </section>
 
@@ -165,7 +165,7 @@ export default function TermsOfService() {
               <h2 className="text-xl font-space font-bold text-white">5. Propriété Intellectuelle et Droits IA</h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Le marchand conserve l'entière propriété de ses marques, logos et catalogues produits. Les contenus et visuels générés via le **Studio IA Ecomfy** sont concédés au marchand pour une utilisation commerciale libre et illimitée dans le cadre de l'exploitation de sa boutique Ecomfy.
+              Le marchand conserve l'entière propriété de ses marques, logos et catalogues produits. Les contenus et visuels générés via le <strong>Studio IA Ecomfy</strong> sont concédés au marchand pour une utilisation commerciale libre et illimitée dans le cadre de l'exploitation de sa boutique Ecomfy.
             </p>
           </section>
 

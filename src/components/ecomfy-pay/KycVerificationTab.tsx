@@ -1,3 +1,4 @@
+import QRCode from "react-qr-code";
 import React, { useState, useRef, useEffect } from "react";
 import { MerchantKyc } from "@/types/ecomfyPay";
 import { Button } from "@/components/ui/button";
@@ -522,7 +523,7 @@ export const KycVerificationTab: React.FC<KycVerificationTabProps> = ({
               <Button
                 type="submit"
                 disabled={submitting || uploading || evaluatingKyc}
-                className="w-full bg-[#0E7C66] hover:bg-[#0A5C4C] text-white font-extrabold rounded-2xl h-12 text-sm shadow-md gap-2"
+                className="w-full bg-[#0E7C66] hover:bg-[#0A5C4C] text-white font-extrabold rounded-2xl h-auto min-h-12 whitespace-normal px-3 text-sm shadow-md gap-2"
               >
                 {submitting || evaluatingKyc ? (
                   <>
@@ -585,11 +586,9 @@ export const KycVerificationTab: React.FC<KycVerificationTabProps> = ({
           </DialogHeader>
 
           <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 inline-block mx-auto shadow-sm">
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileKycUrl)}`}
-              alt="QR Code KYC Mobile"
-              className="w-44 h-44 mx-auto"
-            />
+            <div role="img" aria-label="QR Code KYC Mobile" className="w-44 h-44 mx-auto">
+              <QRCode value={mobileKycUrl} viewBox="0 0 256 256" style={{ width: "100%", height: "100%" }} />
+            </div>
           </div>
 
           <div className="text-[11px] text-slate-400 bg-slate-50 p-2.5 rounded-xl border border-slate-200">

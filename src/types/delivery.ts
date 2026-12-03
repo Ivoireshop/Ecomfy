@@ -17,6 +17,12 @@ export type LicenseCategory = 'A' | 'B' | 'C' | 'D' | 'E';
 export type IdDocumentType = 'cni' | 'passport';
 
 export type DeliveryDispatchStatus =
+  | 'transmitted'
+  | 'accepted'
+  | 'refused'
+  | 'preparing'
+  | 'failed'
+  | 'returned'
   | 'pending_assignment'
   | 'assigned'
   | 'picked_up'
@@ -149,6 +155,13 @@ export interface DeliveryCompany {
   
   covered_cities: string[];
   total_drivers_count: number;
+
+  /** Fiche publique (répertoire). */
+  description?: string | null;
+  services_info?: string | null;
+  logo_url?: string | null;
+  public_phone?: string | null;
+  public_email?: string | null;
   
   verification_status: DeliveryVerificationStatus;
   trust_badge_active: boolean;
@@ -245,6 +258,16 @@ export interface DeliveryDispatch {
   delivered_at?: string | null;
   cod_collected_at?: string | null;
   seller_payout_completed_at?: string | null;
+  transmitted_at?: string | null;
+  received_at?: string | null;
+  accepted_at?: string | null;
+  refused_at?: string | null;
+  refusal_reason?: string | null;
+  failed_at?: string | null;
+  failure_reason?: string | null;
+  returned_at?: string | null;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
   
   created_at: string;
   updated_at: string;
@@ -253,6 +276,14 @@ export interface DeliveryDispatch {
   company?: DeliveryCompany;
   driver?: DeliveryDriver;
   cash_transfer?: DeliveryCashTransfer;
+}
+
+/** Course réduite à ce que la liste des commandes a besoin de connaître. */
+export interface ShopDispatchSummary {
+  id: string;
+  order_id?: string | null;
+  status: DeliveryDispatchStatus;
+  company?: { company_name: string } | null;
 }
 
 export interface DeliveryCashTransfer {
@@ -292,4 +323,465 @@ export interface DeliveryCompanyReview {
   rating: number;
   comment?: string | null;
   created_at: string;
+}
+
+export interface DeliveryDispatchHistoryEntry {
+  id: string;
+  dispatch_id: string;
+  event: string;
+  from_status?: string | null;
+  to_status?: string | null;
+  driver_id?: string | null;
+  reason?: string | null;
+  note?: string | null;
+  actor_id?: string | null;
+  actor_kind: 'seller' | 'company' | 'admin' | 'system' | 'other';
+  created_at: string;
+}
+
+export type DeliveryStaffRole = 'admin' | 'operations' | 'reception' | 'driver';
+export type DeliveryWorkspaceRole = DeliveryStaffRole | 'owner';
+export type DeliveryPerm = 'member' | 'read' | 'operate' | 'assign' | 'cash' | 'stats' | 'manage_team';
+
+export const DELIVERY_ROLE_LABELS: Record<DeliveryWorkspaceRole, string> = {
+  owner: 'Propriétaire',
+  admin: 'Administrateur de la structure',
+  operations: 'Responsable des opérations',
+  reception: 'Agent de réception',
+  driver: 'Livreur',
+};
+
+/** Espace de travail du compte connecté : propriétaire ou collaborateur d'une structure. */
+export interface DeliveryWorkspace {
+  company_id: string;
+  company_name: string;
+  city: string;
+  country: string;
+  verification_status: DeliveryVerificationStatus;
+  trust_badge_active: boolean;
+  rating_score: number | null;
+  drivers_count: number;
+  role: DeliveryWorkspaceRole;
+  perms: DeliveryPerm[];
+  driver_id: string | null;
+}
+
+export interface DeliveryStaffMember {
+  id: string;
+  invited_email: string;
+  role: DeliveryStaffRole;
+  status: 'invited' | 'active' | 'inactive';
+  driver_id: string | null;
+  driver_name: string | null;
+  invitation_token: string | null;
+  invited_at: string;
+  accepted_at: string | null;
+  assigned_total: number;
+  in_progress: number;
+  delivered: number;
+  actions_30d: number;
+}
+
+export interface DeliveryAssignableDriver {
+  id: string;
+  full_name: string;
+  vehicle_type: string;
+  is_active: boolean;
+  verification_status: string;
+}
+
+export interface DeliveryDriverStats {
+  driver_id: string;
+  full_name: string;
+  is_active: boolean;
+  in_progress: number;
+  delivered: number;
+  failed: number;
+  success_rate: number | null;
+  avg_delivery_minutes: number | null;
+}
+
+export interface DeliveryAdminOperations {
+  days: number;
+  totals: {
+    transmitted: number; accepted: number; refused: number; in_progress: number; delivered: number;
+    failed: number; returned: number; cancelled: number; cod_total: number;
+  };
+  companies: {
+    company_id: string; company_name: string; verification_status: string; transmitted: number; accepted: number;
+    refused: number; delivered: number; failed: number; success_rate: number | null; active_drivers: number;
+  }[];
+  disputes: {
+    dispatch_id: string; company_name: string; shop_name: string | null; recipient_name: string;
+    cod_amount: number; currency: string; reason: string | null; raised_at: string | null;
+  }[];
+  incidents: {
+    dispatch_id: string; company_name: string; recipient_name: string; city: string; reason: string | null; failed_at: string | null;
+  }[];
+}
+
+/** Fiche publique d'une structure ou d'un livreur indépendant, telle que la renvoie le répertoire (cahier §2). */
+export interface DeliveryDirectoryCard {
+  id: string;
+  profile_type: DeliveryProfileType;
+  company_name: string;
+  /** Chemin dans le bucket public « delivery-logos » (pas une URL). */
+  logo_url: string | null;
+  description: string | null;
+  services_info: string | null;
+  city: string;
+  country: string;
+  /** Absente pour un livreur indépendant (c'est son domicile). */
+  address: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  covered_cities: string[];
+  rating_score: number | null;
+  reviews_count: number;
+  successful_deliveries_count: number;
+  drivers_count: number;
+  verified: boolean;
+  verified_at: string | null;
+  /** Abonnement Premium en cours (cahier §4.2) : badge et mise en avant, distincts de la vérification. */
+  premium?: boolean;
+}
+
+export interface DeliveryDirectoryResult {
+  total: number;
+  items: DeliveryDirectoryCard[];
+}
+
+/** Champs de la fiche que le responsable peut modifier lui-même. */
+export interface DeliveryProfileInput {
+  company_name: string;
+  description: string;
+  services_info: string;
+  headquarters_address: string;
+  city: string;
+  manager_phone: string;
+  manager_whatsapp: string;
+  public_phone: string;
+  public_email: string;
+  covered_cities: string[];
+  logo_url: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Vérification physique (cahier §5)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Statut de vérification présenté à l'utilisateur (§5.3), déduit du dossier et de la visite. */
+export type DeliveryFieldStatus =
+  | 'not_verified' | 'requested' | 'info_requested' | 'visit_scheduled' | 'in_progress' | 'verified' | 'rejected' | 'suspended';
+
+export const FIELD_STATUS_LABELS: Record<DeliveryFieldStatus, string> = {
+  not_verified: 'Non vérifiée',
+  requested: 'Vérification demandée',
+  info_requested: 'Informations complémentaires demandées',
+  visit_scheduled: 'Visite programmée',
+  in_progress: 'Vérification en cours',
+  verified: 'Vérifiée',
+  rejected: 'Vérification refusée',
+  suspended: 'Vérification suspendue',
+};
+
+export type DeliveryVisitStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+export type DeliveryVisitOutcome = 'passed' | 'failed' | 'info_needed';
+
+export const VISIT_STATUS_LABELS: Record<DeliveryVisitStatus, string> = {
+  scheduled: 'Programmée', in_progress: 'En cours', completed: 'Terminée', cancelled: 'Annulée',
+};
+export const VISIT_OUTCOME_LABELS: Record<DeliveryVisitOutcome, string> = {
+  passed: 'Concluante', failed: 'Non concluante', info_needed: 'Informations à compléter',
+};
+
+/** Contrôles que l'agent coche sur place (§5.1). Ceux marqués « required » sont obligatoires pour une visite concluante. */
+export const VISIT_CHECKS = [
+  { key: 'premises_exist', label: 'Les locaux existent réellement', required: true },
+  { key: 'address_matches', label: "L'adresse communiquée est exacte", required: true },
+  { key: 'company_exists', label: "L'entreprise existe effectivement", required: true },
+  { key: 'delivery_activity', label: "Une activité de livraison est présente", required: true },
+  { key: 'equipment_adequate', label: 'Les équipements et moyens sont suffisants', required: false },
+  { key: 'info_consistent', label: "Les informations d'inscription sont cohérentes", required: true },
+] as const;
+export type VisitCheckKey = (typeof VISIT_CHECKS)[number]['key'];
+export type VisitChecks = Partial<Record<VisitCheckKey, boolean | null>>;
+
+export interface DeliveryFieldAgent {
+  user_id: string;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+  is_active: boolean;
+  open_visits: number;
+  completed_visits: number;
+}
+
+export interface DeliveryFieldVisitAdmin {
+  id: string;
+  company_id: string;
+  company_name: string;
+  company_city: string;
+  company_address: string;
+  profile_type: DeliveryProfileType;
+  verification_status: DeliveryVerificationStatus;
+  field_status: DeliveryFieldStatus;
+  agent_id: string;
+  agent_name: string;
+  scheduled_for: string;
+  status: DeliveryVisitStatus;
+  instructions: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  visited_on: string | null;
+  outcome: DeliveryVisitOutcome | null;
+  checks: VisitChecks;
+  observations: string | null;
+  photos: string[];
+  cancelled_reason: string | null;
+  created_at: string;
+}
+
+export interface DeliveryPendingVerification {
+  id: string;
+  company_name: string;
+  city: string;
+  address: string;
+  profile_type: DeliveryProfileType;
+  verification_status: DeliveryVerificationStatus;
+  field_status: DeliveryFieldStatus;
+  requested_at: string | null;
+  last_visit_outcome: DeliveryVisitOutcome | null;
+}
+
+export interface DeliveryAgentVisit {
+  id: string;
+  status: DeliveryVisitStatus;
+  scheduled_for: string;
+  instructions: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  visited_on: string | null;
+  outcome: DeliveryVisitOutcome | null;
+  checks: VisitChecks;
+  observations: string | null;
+  photos: string[];
+  company: {
+    id: string;
+    name: string;
+    profile_type: DeliveryProfileType;
+    city: string;
+    address: string;
+    manager_name: string;
+    manager_phone: string;
+    covered_cities: string[];
+    description: string | null;
+  };
+}
+
+export interface DeliveryVisitSummary {
+  field_status: DeliveryFieldStatus;
+  visit: { status: DeliveryVisitStatus; scheduled_for: string; visited_on: string | null } | null;
+}
+
+// ─── Cotisation, caution et activation opérationnelle (cahier §4.1) ───
+export type DeliveryFeeKind = "membership" | "deposit" | "premium";
+export type DeliveryFeePaymentStatus = "pending" | "confirmed" | "rejected" | "refunded";
+export type DeliveryFeeState = "not_applicable" | "suspended" | "waived" | "active" | "payment_review" | "expired" | "payment_due";
+
+export const FEE_KIND_LABELS: Record<DeliveryFeeKind, string> = { membership: "Cotisation", deposit: "Caution", premium: "Premium" };
+export const FEE_PAYMENT_STATUS_LABELS: Record<DeliveryFeePaymentStatus, string> = {
+  pending: "En contrôle",
+  confirmed: "Confirmé",
+  rejected: "Rejeté",
+  refunded: "Restitué",
+};
+export const FEE_STATE_LABELS: Record<DeliveryFeeState, string> = {
+  not_applicable: "Non concerné",
+  suspended: "Accès suspendu",
+  waived: "Dispensée",
+  active: "À jour",
+  payment_review: "Paiement en contrôle",
+  expired: "Cotisation expirée",
+  payment_due: "Paiement à effectuer",
+};
+
+export interface DeliveryFeePayment {
+  id: string;
+  kind: DeliveryFeeKind;
+  amount: number;
+  currency: string;
+  method: string;
+  reference: string | null;
+  status: DeliveryFeePaymentStatus;
+  source: "declared" | "admin";
+  period_end: string | null;
+  decision_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  refunded_at: string | null;
+}
+
+export interface DeliveryFeeStatus {
+  company_id: string;
+  applicable: boolean;
+  enforced: boolean;
+  state: DeliveryFeeState;
+  operational: boolean;
+  suspended: boolean;
+  suspended_reason: string | null;
+  waived: boolean;
+  membership: {
+    amount: number;
+    currency: string;
+    period_months: number | null;
+    ok: boolean;
+    paid_until: string | null;
+    no_expiry: boolean;
+    pending: boolean;
+  };
+  deposit: { amount: number; currency: string; ok: boolean; held: boolean; pending: boolean; policy: string | null };
+  payments?: DeliveryFeePayment[];
+}
+
+export interface DeliveryFeeSettings {
+  require_company_activation: boolean;
+  membership_fee: { amount?: number; currency?: string; period_months?: number };
+  deposit_fee: { amount?: number; currency?: string };
+  deposit_refund_policy: string;
+  premium_plans: DeliveryPremiumPlan[];
+}
+
+// ─── Gestion financière de l'administration (cahier §11.3) ───
+export interface DeliveryFinanceAmount {
+  kind?: DeliveryFeeKind;
+  currency: string;
+  amount: number;
+  count: number;
+}
+
+export interface DeliveryFinanceCompanyRow {
+  company_id: string;
+  company_name: string;
+  currency: string;
+  membership: number;
+  deposit_held: number;
+  deposit_refunded: number;
+  premium: number;
+  pending: number;
+  last_payment_at: string | null;
+}
+
+export interface DeliveryFinanceSummary {
+  period: { from: string | null; to: string };
+  collected: DeliveryFinanceAmount[];
+  renewals: DeliveryFinanceAmount[];
+  refunded: DeliveryFinanceAmount[];
+  deposits_held: DeliveryFinanceAmount[];
+  pending: DeliveryFinanceAmount[];
+  premium_active: number;
+  premium_expiring_30d: number;
+  membership_expiring_30d: number;
+  by_company: DeliveryFinanceCompanyRow[];
+}
+
+export interface DeliveryCompanyFinancePayment {
+  id: string;
+  kind: DeliveryFeeKind;
+  plan_label: string | null;
+  amount: number;
+  currency: string;
+  method: string;
+  reference: string | null;
+  status: DeliveryFeePaymentStatus;
+  source: "declared" | "admin";
+  period_start: string | null;
+  period_end: string | null;
+  decision_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  refunded_at: string | null;
+  refund_note: string | null;
+}
+
+export interface DeliveryCompanyFinance {
+  company_id: string;
+  company_name: string;
+  city: string;
+  profile_type: DeliveryProfileType;
+  verification_status: string;
+  fees: DeliveryFeeStatus | null;
+  premium: DeliveryPremiumState | null;
+  totals: DeliveryFinanceAmount[];
+  payments: DeliveryCompanyFinancePayment[];
+}
+
+export interface DeliveryFeeOverview {
+  pending: Array<{
+    id: string;
+    company_id: string;
+    company_name: string;
+    kind: DeliveryFeeKind;
+    amount: number;
+    currency: string;
+    method: string;
+    reference: string | null;
+    note: string | null;
+    plan_label?: string | null;
+    created_at: string;
+  }>;
+  companies: Array<{
+    company_id: string;
+    company_name: string;
+    city: string;
+    verification_status: string;
+    fees: DeliveryFeeStatus;
+    premium: DeliveryPremiumState;
+  }>;
+  premium_plans: DeliveryPremiumPlan[];
+}
+
+// ─── Abonnement Premium (cahier §4.2) ───
+export interface DeliveryPremiumPlan {
+  code: string;
+  label: string;
+  months: number;
+  amount: number;
+  currency: string;
+}
+
+export interface DeliveryPremiumState {
+  company_id: string;
+  applicable: boolean;
+  active: boolean;
+  expired: boolean;
+  paid_until: string | null;
+  plan_code: string | null;
+  plan_label: string | null;
+  next_period_start: string | null;
+  pending: boolean;
+}
+
+export interface DeliveryPremiumPayment {
+  id: string;
+  plan_code: string | null;
+  plan_label: string | null;
+  amount: number;
+  currency: string;
+  method: string;
+  reference: string | null;
+  status: DeliveryFeePaymentStatus;
+  source: "declared" | "admin";
+  period_start: string | null;
+  period_end: string | null;
+  decision_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface DeliveryPremiumStatus extends DeliveryPremiumState {
+  plans: DeliveryPremiumPlan[];
+  suspended: boolean;
+  payments: DeliveryPremiumPayment[];
 }

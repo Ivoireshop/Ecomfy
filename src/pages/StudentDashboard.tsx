@@ -170,19 +170,19 @@ export default function StudentDashboard() {
     <div className="min-h-screen bg-[#090D16] text-slate-100 font-inter selection:bg-[#0E7C66] selection:text-white">
 
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
+      <header className="env-sticky sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="h-10 w-10 rounded-2xl bg-[#0E7C66]/20 border border-[#0E7C66]/40 text-emerald-400 flex items-center justify-center shrink-0">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-space font-extrabold text-base md:text-xl text-white">Espace Étudiant Ecomfy</h1>
-              <p className="text-xs text-slate-400 hidden sm:block">Vos formations, votre progression et vos certificats.</p>
+              <h1 className="font-space font-extrabold text-sm sm:text-base lg:text-xl text-white">Espace Étudiant Ecomfy</h1>
+              <p className="text-xs text-slate-400 hidden lg:block">Vos formations, votre progression et vos certificats.</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -190,7 +190,7 @@ export default function StudentDashboard() {
               className="rounded-full border-slate-800 bg-slate-900 text-slate-200 hover:bg-slate-800 text-xs font-bold gap-1.5"
             >
               <Award className="h-4 w-4 text-emerald-400" />
-              <span className="hidden sm:inline">Mes Certificats</span>
+              <span className="hidden lg:inline">Mes Certificats</span>
             </Button>
 
             <Button
@@ -199,7 +199,7 @@ export default function StudentDashboard() {
               onClick={() => navigate("/academy")}
               className="rounded-full text-slate-400 hover:text-white text-xs font-bold"
             >
-              Tutoriels gratuits
+              <span>Tutoriels<span className="hidden sm:inline">&nbsp;gratuits</span></span>
             </Button>
           </div>
         </div>
@@ -208,7 +208,7 @@ export default function StudentDashboard() {
       <main className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
 
         {/* Welcome banner */}
-        <div className="p-6 md:p-8 rounded-3xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="p-6 md:p-8 rounded-3xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <h2 className="text-2xl md:text-3xl font-space font-extrabold text-white">
               {firstName ? `Bienvenue, ${firstName}` : "Bienvenue dans votre Espace d'Apprentissage"} 👋
@@ -216,7 +216,9 @@ export default function StudentDashboard() {
             <p className="text-xs md:text-sm text-slate-300 max-w-2xl leading-relaxed">
               {accesses.length > 0
                 ? "Reprenez vos formations là où vous vous êtes arrêté et décrochez vos certificats."
-                : "Vous n'avez pas encore de formation débloquée. Inscrivez-vous à une formation ci-dessous ou suivez les tutoriels gratuits de l'Académie."}
+                : catalogue.length > 0
+                  ? "Vous n'avez pas encore de formation débloquée. Inscrivez-vous à une formation ci-dessous ou suivez les tutoriels gratuits de l'Académie."
+                  : "Vous n'avez pas encore de formation débloquée. Suivez les tutoriels gratuits de l'Académie en attendant les prochaines formations."}
             </p>
           </div>
 

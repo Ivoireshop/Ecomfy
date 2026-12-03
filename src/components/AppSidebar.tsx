@@ -1,12 +1,7 @@
-import { 
-  Home, Image, Video, Store, BarChart2, Settings, LogOut, Code2, Bug, Book, Tag, Users, CreditCard, FolderHeart, Truck, GraduationCap, Globe, Search, Boxes, ShieldCheck
-} from "lucide-react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthReady } from "@/hooks/useAuthReady";
-import { useCommunityUnread } from "@/hooks/useCommunityUnread";
-import { useTranslation } from "react-i18next";
+import { isExactMatch, useNavigationMenu } from "@/hooks/useNavigationMenu";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { useToast } from "@/hooks/use-toast";
 
@@ -100,7 +95,7 @@ const NavItem = ({ item, isCollapsed }: NavItemProps) => {
             ) : (
               <NavLink
                 to={item.url}
-                end={item.url === "/"}
+                end={isExactMatch(item.url)}
                 className={({ isActive }) => {
                   const isCurrent = isActive;
                   return `flex items-center gap-2.5 rounded-r-[9px] px-2.5 py-2 transition-all duration-200 font-inter text-[13.5px] font-medium border-l-4 ${
@@ -160,12 +155,8 @@ const NavSection = ({ label, items, isCollapsed }: NavSectionProps) => (
 export function AppSidebar() {
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
-  const [isFounder, setIsFounder] = useState(false);
-  const { user, isReady } = useAuthReady();
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   const { toast } = useToast();
-  const communityUnread = useCommunityUnread();
+  const { mainItems, comingSoonItems, founderItems, founderLabel, accountItems } = useNavigationMenu();
 
   const handleSignOut = async () => {
     try {
@@ -180,68 +171,13 @@ export function AppSidebar() {
     }
   };
 
-  // 1. Available active options first
-  const activeMainItems = [
-    { title: "Accueil", url: "/dashboard", icon: Home },
-    { title: "Boutique", url: "/shop-manager", icon: Store },
-    { title: "Affiliation 🤝", url: "/affiliate", icon: Users },
-    { title: "SEO Intelligence 🔍", url: "/seo", icon: Search },
-    { title: "Académie", url: "/academy", icon: GraduationCap },
-    { title: "Communauté", url: "/community", icon: Users, badge: communityUnread },
-    { title: "Tarifs", url: "/pricing", icon: CreditCard },
-    { title: "Bibliothèque", url: "/library", icon: FolderHeart },
-    { title: "Ecomfy Pay 💳", url: "/ecomfy-pay", icon: CreditCard },
-    { title: "Ecomfy Livraison 🚚", url: "/delivery/register", icon: Truck },
-    { title: "ConnectUs 🌐", url: "/connectus", icon: Globe },
-  ];
-
-  // 2. Grouped "Bientôt disponible" options placed below Bibliothèque
-  const comingSoonItems = [
-    { title: "Studio IA", url: "/studio", icon: Image, comingSoon: true },
-  ];
-
   const bottomItems = [
-    { title: "Documentation 📚", url: "/documentation", icon: Book },
-    { title: "Paramètres", url: "/profile", icon: Settings },
+    ...accountItems,
     { title: "Déconnexion", url: "#", icon: LogOut, onClick: handleSignOut },
   ];
 
-  useEffect(() => {
-    // Seul le rôle en base donne accès au menu fondateur ; une erreur de lecture le masque.
-    let cancelled = false;
-    const checkFounderStatus = async () => {
-      if (!user?.id) {
-        setIsFounder(false);
-        return;
-      }
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        // @ts-ignore
-        .in("role", ["founder", "co_founder", "shareholder", "admin"]);
-
-      if (!cancelled) setIsFounder(!error && !!data?.length);
-    };
-
-    if (isReady) checkFounderStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, [isReady, user?.id]);
-
-  const founderItems = [
-    { title: t("sidebar.items.dashboard"), url: "/founder-dashboard", icon: BarChart2 },
-    { title: "Fondation Livraison 🛡️", url: "/delivery-admin", icon: Truck },
-    { title: "Revue KYC", url: "/founder/kyc-review", icon: ShieldCheck },
-    { title: "Abonnements & commissions", url: "/founder/subscription-plans", icon: CreditCard },
-    { title: t("sidebar.items.troubleshooting"), url: "/founder-troubleshooting", icon: Bug },
-    { title: "Console API", url: "/api-documentation", icon: Code2 },
-    { title: t("sidebar.items.promoCodes"), url: "/promo-codes", icon: Tag },
-  ];
-
   return (
-    <Sidebar collapsible="none" className="hidden md:flex bg-white border-r border-slate-200">
+    <Sidebar collapsible="none" className="hidden md:flex env-sticky env-screen sticky top-0 h-screen shrink-0 self-start bg-white border-r border-slate-200">
       <SidebarContent className="flex flex-col h-full bg-white">
         <TooltipProvider>
           {/* Header */}
@@ -263,15 +199,15 @@ export function AppSidebar() {
           </SidebarGroup>
 
           {/* Navigation groups */}
-          <div className="flex-1 overflow-y-auto space-y-2 pt-1">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pt-1">
             {/* Options Actives Disponibles */}
-            <NavSection items={activeMainItems} isCollapsed={isCollapsed} />
+            <NavSection items={mainItems} isCollapsed={isCollapsed} />
             
             {/* Options Bientôt Disponibles Regroupées après Bibliothèque */}
-            <NavSection label="Bientôt disponible" items={comingSoonItems} isCollapsed={isCollapsed} />
+            <NavSection label="Bientôt disponible" items={comingSoonItems.map((item) => ({ ...item, comingSoon: true }))} isCollapsed={isCollapsed} />
 
-            {isFounder && (
-              <NavSection label={t("sidebar.sections.admin")} items={founderItems} isCollapsed={isCollapsed} />
+            {founderItems.length > 0 && (
+              <NavSection label={founderLabel} items={founderItems} isCollapsed={isCollapsed} />
             )}
           </div>
 

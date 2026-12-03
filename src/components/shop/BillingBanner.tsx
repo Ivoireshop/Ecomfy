@@ -83,9 +83,9 @@ export function BillingBanner({
               {isUrgent ? <AlertTriangle className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
             </div>
             <div>
-              <p className="font-bold text-base flex items-center gap-2">
+              <p className="font-bold text-base flex flex-wrap items-center gap-2">
                 Facture en attente
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                   isUrgent ? "bg-orange-200 text-orange-800 dark:bg-orange-900 dark:text-orange-200" : "bg-blue-200 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
                 }`}>
                   {fmt(balanceDue)} FCFA

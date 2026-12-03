@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import QRCode from "react-qr-code";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer, ShieldCheck } from "lucide-react";
@@ -66,7 +67,6 @@ export default function CertificateView() {
     year: "numeric",
   });
   const verificationUrl = `${window.location.origin}/verify-certificate/${certificate.certificate_number}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(verificationUrl)}`;
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:p-0">
@@ -83,16 +83,14 @@ export default function CertificateView() {
         </Button>
       </div>
 
-      <div className="max-w-5xl mx-auto bg-white shadow-xl print:shadow-none aspect-[297/210] border-[8px] border-double border-blue-600 p-6 md:p-10 relative">
-        <div className="h-full border-[3px] border-blue-600 p-4 md:p-8 flex flex-col justify-between text-center relative font-serif">
-          <img
-            src={qrCodeUrl}
-            alt="QR code de vérification"
-            className="absolute top-3 right-3 w-16 h-16 md:w-24 md:h-24 border-2 border-blue-600 p-1 bg-white"
-          />
+      <div className="max-w-5xl mx-auto bg-white shadow-xl print:shadow-none md:aspect-[297/210] print:aspect-[297/210] border-[8px] border-double border-blue-600 p-3 md:p-10 relative">
+        <div className="h-full border-[3px] border-blue-600 p-4 md:p-8 flex flex-col justify-between gap-5 md:gap-0 text-center relative font-serif">
+          <div role="img" aria-label="QR code de vérification" className="mx-auto w-20 h-20 md:absolute md:top-3 md:right-3 md:w-24 md:h-24 border-2 border-blue-600 p-1 bg-white">
+            <QRCode value={verificationUrl} viewBox="0 0 256 256" style={{ width: "100%", height: "100%" }} />
+          </div>
 
           <div className="pt-4 md:pt-8 [&_h1]:text-center [&_p]:text-center">
-            <h1 className="text-2xl md:text-5xl font-bold text-blue-600 uppercase tracking-[0.2em]">Certificat</h1>
+            <h1 className="text-2xl md:text-5xl font-bold text-blue-600 uppercase tracking-[0.12em] md:tracking-[0.2em]">Certificat</h1>
             <p className="mt-2 text-sm md:text-lg italic text-violet-600">Attestation Officielle de Complétion</p>
             <div className="mx-auto mt-3 h-1 w-48 md:w-64 bg-gradient-to-r from-transparent via-blue-600 to-transparent" />
           </div>
@@ -106,12 +104,12 @@ export default function CertificateView() {
             <p className="text-lg md:text-3xl font-bold italic text-blue-600">« {certificate.course_title} »</p>
           </div>
 
-          <div className="flex items-end justify-between text-left text-xs md:text-sm text-slate-600">
+          <div className="flex flex-col items-center gap-3 text-center text-xs md:flex-row md:items-end md:justify-between md:text-left md:text-sm text-slate-600">
             <div className="space-y-1">
               <p className="font-semibold">Certificat N° {certificate.certificate_number}</p>
               <p>Délivré le {completionDate}</p>
             </div>
-            <p className="text-right">
+            <p className="min-w-0 text-center md:text-right">
               Vérifiable sur
               <br />
               <span className="break-all">{verificationUrl}</span>

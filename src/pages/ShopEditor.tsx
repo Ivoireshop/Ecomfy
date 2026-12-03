@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+import { useEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
+import { PaymentNetworks } from "@/components/ecomfy-pay/PaymentMethodLogo";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
@@ -23,7 +24,6 @@ import { BillingBanner } from "@/components/shop/BillingBanner";
 import { BillingAlertBanner } from "@/components/shop/BillingAlertBanner";
 import { StoreRestrictedLockScreen } from "@/components/shop/StoreRestrictedLockScreen";
 import { useBillingSystem } from "@/hooks/useBillingSystem";
-import { isShopRowRestricted } from "@/lib/billingSystem";
 import { triggerSeoAutoIndex } from "@/lib/seoAutoIndex";
 import { ShopPaymentCountdown } from "@/components/shop/ShopPaymentCountdown";
 import { ShopPaymentGate } from "@/components/shop/ShopPaymentGate";
@@ -60,54 +60,11 @@ import { closePaymentWindow, openPaymentWindow, redirectToPaymentUrl } from "@/l
 import { prepareImageForUpload, formatSize } from "@/lib/imageCompress";
 import { cacheInvalidate } from "@/lib/shopCache";
 import { useDeliveryEvents } from "@/hooks/useDeliveryEvents";
-
-interface Product {
-  id: string;
-  slug?: string | null;
-  name: string;
-  description: string | null;
-  short_description: string | null;
-  price: number;
-  compare_at_price: number | null;
-  category: string;
-  stock_quantity: number;
-  is_published: boolean;
-  is_digital: boolean;
-  is_featured: boolean;
-  display_order: number;
-  currency: string | null;
-  sku: string | null;
-  weight: number | null;
-  created_at?: string;
-  product_images?: { id: string; image_url: string; is_primary: boolean; display_order: number }[];
-}
-
-type ProductImageRow = { id: string; image_url: string; is_primary: boolean; display_order: number };
-
-const sortProductImages = (images?: ProductImageRow[] | null) =>
-  [...(images || [])].sort((a, b) => {
-    if (!!a.is_primary !== !!b.is_primary) return a.is_primary ? -1 : 1;
-    return (a.display_order ?? 0) - (b.display_order ?? 0);
-  });
-
-interface Order {
-  id: string;
-  order_number: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email: string | null;
-  customer_address: string | null;
-  customer_city: string | null;
-  total: number;
-  payment_method: string;
-  payment_status: string;
-  order_status: string;
-  is_read: boolean;
-  created_at: string;
-  order_items?: { id: string; product_name: string; quantity: number; unit_price: number; total_price: number; product_image_url: string | null; product_id: string }[];
-}
-
-const EXCLUDED_FROM_REVENUE = new Set(["cancelled", "returned"]);
+import {
+  fetchShopCatalog, fetchShopProductNames, sortProductImages,
+  type ProductImageRow, type ShopProduct as Product, type ShopProductName,
+} from "@/lib/shopProducts";
+import { useShopOrderSummary } from "@/hooks/useShopOrderSummary";
 
 // Colonnes lues dans shop_visits pour la page Statistiques (lecture complète et lecture des nouvelles visites).
 const VISIT_COLUMNS = "visited_at, product_id, session_id, visitor_country, referrer, device_type";
@@ -179,8 +136,11 @@ const ShopEditor = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [shop, setShop] = useState<any>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  // Le tableau des produits lit ses pages lui-même ; l'éditeur ne garde que leur nombre. `productsRevision` change
+  // après chaque écriture : le tableau (et le catalogue des écrans qui en ont besoin) se relisent.
+  const [productCount, setProductCount] = useState(0);
+  const [productsRevision, setProductsRevision] = useState(0);
+  const productsChanged = useCallback(() => setProductsRevision((v) => v + 1), []);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [productDialogOpen, setProductDialogOpen] = useState(false);
@@ -205,8 +165,10 @@ const ShopEditor = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [collabRoles, setCollabRoles] = useState<string[] | null>(null);
   const lastPassiveRefreshRef = useRef(0);
-  // Dérivé de la liste : reste exact quand une commande est lue depuis un autre appareil ou onglet.
-  const unreadOrders = useMemo(() => orders.filter(o => !o.is_read).length, [orders]);
+  // Compteurs et chiffre d'affaires calculés par la base ; relus après chaque changement de commande.
+  const { summary: orderSummary, revision: orderSummaryRevision, failed: orderSummaryFailed, refresh: refreshOrderSummary } = useShopOrderSummary(id);
+  const unreadOrders = orderSummary?.unreadCount ?? 0;
+  const summaryShopRef = useRef<string>();
 
   // Avis en attente de modération : pastille dans le menu (le marchand n'était jamais prévenu d'un nouvel avis).
   const [pendingReviews, setPendingReviews] = useState(0);
@@ -258,43 +220,21 @@ const ShopEditor = () => {
   // Un rechargement (retour sur l'onglet, fermeture d'un éditeur…) ne doit jamais écraser des réglages non enregistrés :
   // un marchand qui règle ses couleurs puis regarde sa vitrine dans un autre onglet les perdait tous.
   // `passive` = rechargement automatique (retour sur l'onglet) : ne relit pas les produits, seules les commandes et la
-  // boutique peuvent changer « en dehors » du marchand. Chaque rechargement complet coûte plusieurs dizaines de requêtes
-  // (jusqu'à 5 pages de commandes avec articles, livraisons par lots de 100).
+  // boutique peuvent changer « en dehors » du marchand. Les écrans des commandes relisent eux-mêmes leurs données
+  // quand la révision des indicateurs avance.
   const fetchDataNow = useCallback(async (passive = false) => {
     if (!id) return;
+    // La première lecture des indicateurs est faite par leur propre hook.
+    if (summaryShopRef.current === id) refreshOrderSummary();
+    summaryShopRef.current = id;
     // Les visites ne sont plus lues ici : elles ne servent qu'à la page Statistiques et se chargent à l'ouverture de
     // cette page (voir plus bas). Jusqu'à 5 pages de 1 000 lignes relues à chaque rechargement figuraient en tête des
     // requêtes les plus coûteuses de la base le 12/11/2026.
     const [shopRes, secretsRes, productsRes] = await Promise.all([
       supabase.from("shops").select("*").eq("id", id).single() as any,
       (supabase as any).from("shop_secrets").select("*").eq("shop_id", id).maybeSingle(),
-      passive ? Promise.resolve({ data: null }) : (supabase.from("products").select("*, product_images(*)").eq("shop_id", id).order("display_order") as any),
+      passive ? Promise.resolve({ count: null }) : (supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id) as any),
     ]);
-    // Boutique restreinte : la base refuse la lecture directe de `orders` et ne livre que des commandes masquées
-    // (noms, téléphones, adresses, notes), via get_shop_orders_secure. Pas d'articles ni de livraisons dans ce cas.
-    let ordersRes: { data: any[] | null; error: any };
-    if (isShopRowRestricted(shopRes.data)) {
-      const rpcRes = await (supabase as any).rpc("get_shop_orders_secure", { _shop_id: id });
-      ordersRes = {
-        data: rpcRes.data ? (rpcRes.data as any[]).slice(0, 5000).map(o => ({ ...o, order_items: [] })) : null,
-        error: rpcRes.error,
-      };
-    } else {
-      // PostgREST plafonne chaque réponse (1 000 lignes) quel que soit .limit() : on lit par pages jusqu'à 5000 commandes.
-      const rows: any[] = [];
-      ordersRes = { data: rows, error: null };
-      for (let from = 0; from < 5000; from += 1000) {
-        const page = await (supabase.from("orders").select("*, order_items(*)").eq("shop_id", id)
-          .order("created_at", { ascending: false }).order("id", { ascending: false })
-          .range(from, from + 999) as any);
-        if (page.error) { ordersRes = { data: null, error: page.error }; break; }
-        rows.push(...(page.data || []));
-        if (!page.data || page.data.length < 1000) break;
-      }
-    }
-    if (ordersRes.error) {
-      console.error("FAILED TO FETCH ORDERS:", ordersRes.error);
-    }
     if (shopRes.data) {
       const secrets = (secretsRes as any)?.data || {};
       const freshShop = {
@@ -320,78 +260,10 @@ const ShopEditor = () => {
         setShop(freshShop);
       }
     }
-    if (productsRes.data) {
-      setProducts((productsRes.data as Product[]).map(product => ({
-        ...product,
-        product_images: sortProductImages(product.product_images),
-      })));
-    }
-    if (ordersRes.data) {
-      let finalOrders = ordersRes.data;
-      if (finalOrders.length > 0 && !isShopRowRestricted(shopRes.data)) {
-        try {
-          // Par lots : avec jusqu'à 5000 commandes, un seul .in() dépasse la longueur d'URL
-          // autorisée, la requête échoue et le suivi de livraison disparaît silencieusement.
-          const orderIds: string[] = finalOrders.map((o: any) => o.id);
-          const chunks: string[][] = [];
-          for (let i = 0; i < orderIds.length; i += 100) chunks.push(orderIds.slice(i, i + 100));
-          // 3 lots à la fois au plus (10 requêtes simultanées pour 1 000 commandes saturaient la base).
-          const results: Awaited<ReturnType<typeof fetchDeliveryChunk>>[] = [];
-          const fetchDeliveryChunk = (chunk: string[]) => supabase.from("order_deliveries").select("*").in("order_id", chunk);
-          for (let i = 0; i < chunks.length; i += 3) {
-            results.push(...(await Promise.all(chunks.slice(i, i + 3).map(fetchDeliveryChunk))));
-          }
-          const failed = results.find(r => r.error);
-          if (failed?.error) console.error("Failed to fetch order deliveries", failed.error);
-          // Le nom du prestataire vient de la vue publique : `delivery_providers` n'est lisible que par son propriétaire.
-          const providerIds = Array.from(new Set(results.flatMap(r => (r.data || []).map((d: any) => d.provider_id)).filter(Boolean)));
-          const providerNames = new Map<string, any>();
-          if (providerIds.length > 0) {
-            const { data: providers } = await (supabase as any).from("delivery_providers_public").select("id, company_name").in("id", providerIds);
-            (providers || []).forEach((p: any) => providerNames.set(p.id, p));
-          }
-          // Nom et téléphone du livreur : absents de delivery_company_members, lus dans le profil via une fonction
-          // qui ne répond que pour les livreurs affectés aux commandes de l'appelant.
-          const driverIds = Array.from(new Set(results.flatMap(r => (r.data || []).map((d: any) => d.driver_id)).filter(Boolean)));
-          const driverContacts = new Map<string, any>();
-          for (let i = 0; i < driverIds.length; i += 500) {
-            const { data: contacts } = await (supabase as any).rpc("get_delivery_driver_contacts", { _member_ids: driverIds.slice(i, i + 500) });
-            (contacts || []).forEach((c: any) => driverContacts.set(c.member_id, c));
-          }
-          // Argent encaissé à la livraison (une ligne par livraison livrée sur commande non payée en ligne).
-          const deliveryIds: string[] = results.flatMap(r => (r.data || []).map(d => d.id));
-          const paymentsByDelivery = new Map<string, { delivery_id: string; amount_collected: number; status: string }>();
-          for (let i = 0; i < deliveryIds.length; i += 100) {
-            const { data: pays } = await supabase
-              .from("delivery_payments")
-              .select("delivery_id, amount_collected, status")
-              .in("delivery_id", deliveryIds.slice(i, i + 100));
-            (pays || []).forEach(p => paymentsByDelivery.set(p.delivery_id, p));
-          }
-          const deliveriesByOrder = new Map<string, any[]>();
-          results.forEach(r => (r.data || []).forEach((d: any) => {
-            const list = deliveriesByOrder.get(d.order_id) || [];
-            const contact = d.driver_id ? driverContacts.get(d.driver_id) : null;
-            list.push({
-              ...d,
-              payment: paymentsByDelivery.get(d.id) || null,
-              provider: providerNames.get(d.provider_id) || null,
-              driver: d.driver_id ? { id: d.driver_id, name: contact?.full_name || "Livreur", phone: contact?.phone || "" } : null,
-            });
-            deliveriesByOrder.set(d.order_id, list);
-          }));
-          finalOrders = finalOrders.map((o: any) => ({
-            ...o,
-            order_deliveries: deliveriesByOrder.get(o.id) || [],
-          }));
-        } catch (e) {
-          console.error("Failed to fetch order deliveries", e);
-        }
-      }
-      setOrders(finalOrders);
-    }
+    if (typeof productsRes.count === "number") setProductCount(productsRes.count);
+    if (!passive) productsChanged();
     setLoading(false);
-  }, [id]);
+  }, [id, productsChanged, refreshOrderSummary]);
 
   // Un seul rechargement à la fois. `fetchData` est appelé de partout (retour d'onglet, alertes de livraison, fermeture
   // d'un éditeur, après chaque action) : sans ce regroupement, plusieurs rechargements complets tournaient en parallèle.
@@ -491,6 +363,24 @@ const ShopEditor = () => {
     return () => { cancelled = true; clearInterval(timer); };
   }, [activeSection, id, fetchVisits]);
 
+  // Catalogue complet : lu seulement à l'ouverture d'un écran qui en a besoin, puis relu après une modification.
+  const [catalog, setCatalog] = useState<{ shopId: string; products: Product[] } | null>(null);
+  const [productNames, setProductNames] = useState<{ shopId: string; products: ShopProductName[] } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    const needsCatalog = activeSection === "shop-themes" || activeSection === "homepage" || activeSection === "ai-optimizer";
+    if (!needsCatalog && activeSection !== "statistics") return;
+    let cancelled = false;
+    const load = needsCatalog
+      ? fetchShopCatalog(id).then((products) => { if (!cancelled) setCatalog({ shopId: id, products }); })
+      : fetchShopProductNames(id).then((products) => { if (!cancelled) setProductNames({ shopId: id, products }); });
+    load.catch((error) => {
+      console.error("Failed to load shop products", error);
+      if (!cancelled) toast({ title: "Produits non chargés", description: "Vérifiez votre connexion puis rouvrez cette page.", variant: "destructive" });
+    });
+    return () => { cancelled = true; };
+  }, [activeSection, id, productsRevision]);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -504,26 +394,19 @@ const ShopEditor = () => {
 
   useEffect(() => {
     if (!id) return;
+    // Un évènement rejoué (reconnexion) n'annonce pas deux fois la même commande.
+    const announcedOrders = new Set<string>();
     const channel = supabase.channel(`shop-orders-${id}_${Math.random().toString(36).substring(2, 8)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `shop_id=eq.${id}` }, (payload) => {
-        const newOrder = payload.new as Order;
-        let isDuplicate = false;
-        setOrders(prev => {
-          isDuplicate = prev.some(o => o.id === newOrder.id);
-          return isDuplicate ? prev : [newOrder, ...prev];
-        });
-        if (!isDuplicate) {
+        const newOrder = payload.new as { id: string; customer_name: string; order_number: string };
+        refreshOrderSummary();
+        if (!announcedOrders.has(newOrder.id)) {
+          announcedOrders.add(newOrder.id);
           toast({ title: "🛒 Nouvelle commande !", description: `${newOrder.customer_name} - ${newOrder.order_number}` });
         }
-        // L'événement n'embarque ni les articles ni le total final (calculés par triggers juste après l'insertion).
-        (async () => {
-          const { data } = await supabase.from("orders").select("*, order_items(*)").eq("id", newOrder.id).maybeSingle();
-          if (data) setOrders(prev => prev.map(o => o.id === newOrder.id ? { ...o, ...(data as any) } : o));
-        })();
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `shop_id=eq.${id}` }, (payload) => {
-        const updatedOrder = payload.new as Order;
-        setOrders(prev => prev.map(o => o.id === updatedOrder.id ? { ...o, ...updatedOrder } : o));
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `shop_id=eq.${id}` }, () => {
+        refreshOrderSummary();
       })
       .subscribe();
     // Realtime shop status — auto-unlock after payment confirmation
@@ -545,7 +428,7 @@ const ShopEditor = () => {
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); supabase.removeChannel(shopChannel); };
-  }, [id]);
+  }, [id, refreshOrderSummary]);
 
   // Refresh orders when the tab becomes visible or window regains focus
   const showProductEditorRef = useRef(showProductEditor);
@@ -558,8 +441,7 @@ const ShopEditor = () => {
     const refresh = () => {
       if (showProductEditorRef.current) return;
       const now = Date.now();
-      // 30 s (et non 3 s) : chaque rechargement relit toutes les commandes ; passer d'un onglet à l'autre ne doit pas
-      // les relire à chaque fois.
+      // 30 s (et non 3 s) : passer d'un onglet à l'autre ne doit pas tout relire à chaque fois.
       if (now - lastPassiveRefreshRef.current < 30000) return;
       lastPassiveRefreshRef.current = now;
       void fetchData({ passive: true });
@@ -1101,12 +983,6 @@ const ShopEditor = () => {
         }
       : prev
     );
-    setProducts(prev => prev.map(product => ({
-      ...product,
-      product_images: sortProductImages((product.product_images || [])
-        .filter(img => img.id !== imageId)
-        .map((img, idx) => product.id === productId && imageToDelete?.is_primary && idx === 0 ? { ...img, is_primary: true } : img)),
-    })));
     fetchData();
   };
 
@@ -1132,7 +1008,7 @@ const ShopEditor = () => {
       return idx < 0 ? img : { ...img, display_order: idx, is_primary: idx === 0 };
     }));
     setEditingProduct(prev => prev?.id === productId ? { ...prev, product_images: apply(prev.product_images) } : prev);
-    setProducts(prev => prev.map(product => product.id === productId ? { ...product, product_images: apply(product.product_images) } : product));
+    productsChanged();
     invalidatePublicCaches();
   };
 
@@ -1159,17 +1035,13 @@ const ShopEditor = () => {
       ? { ...prev, product_images: sortProductImages((prev.product_images || []).map(img => ({ ...img, is_primary: img.id === imageId, display_order: img.id === imageId ? 0 : img.display_order }))) }
       : prev
     );
-    setProducts(prev => prev.map(product => product.id === productId
-      ? { ...product, product_images: sortProductImages((product.product_images || []).map(img => ({ ...img, is_primary: img.id === imageId, display_order: img.id === imageId ? 0 : img.display_order }))) }
-      : product
-    ));
     invalidatePublicCaches();
     toast({ title: "Image principale mise à jour" });
     fetchData();
   };
 
-  const deleteProduct = async (productId: string) => {
-    const productToDelete = products.find(p => p.id === productId);
+  const deleteProduct = async (productToDelete: Product) => {
+    const productId = productToDelete.id;
 
     // Une commande garde la référence du produit : la base refuse de le supprimer. Avant, ce refus n'arrivait
     // qu'après la suppression de ses images, avis et réglages (la fiche restait, vidée). On vérifie donc d'abord.
@@ -1182,18 +1054,14 @@ const ShopEditor = () => {
       return;
     }
     if ((orderCount ?? 0) > 0) {
-      const hide = productToDelete?.is_published
+      const hide = productToDelete.is_published
         ? confirm(`Ce produit figure dans ${orderCount} commande(s) : il ne peut pas être supprimé sans effacer votre historique.\n\nLe masquer de la boutique à la place ?`)
         : (alert(`Ce produit figure dans ${orderCount} commande(s) : il ne peut pas être supprimé. Il est déjà masqué de la boutique.`), false);
-      if (hide) await toggleProductStatus(productId, true);
+      if (hide) await toggleProductStatus(productToDelete);
       return;
     }
 
     if (!confirm("Voulez-vous vraiment supprimer ce produit ? Cette action est irréversible.")) return;
-
-    // Optimistic removal from UI state
-    const previousProducts = [...products];
-    setProducts(prev => prev.filter(p => p.id !== productId));
 
     try {
       // Le produit d'abord : images, avis, thème, vidéos… partent avec lui (ON DELETE CASCADE). Rien d'autre n'est
@@ -1202,7 +1070,6 @@ const ShopEditor = () => {
 
       if (error) {
         console.error("Failed to delete product record:", error);
-        setProducts(previousProducts); // Restore state on error
         toast({
           title: "Erreur lors de la suppression",
           description: error.code === "23503"
@@ -1214,18 +1081,18 @@ const ShopEditor = () => {
       }
 
       // Fichiers d'images : seulement une fois le produit réellement supprimé (nettoyage sans conséquence si une étape échoue).
-      const paths = (productToDelete?.product_images || [])
+      const paths = (productToDelete.product_images || [])
         .map(img => img.image_url?.split('/shop-images/').pop()?.split('?')[0])
         .filter(Boolean) as string[];
       if (paths.length > 0) {
         try { await supabase.storage.from("shop-images").remove(paths); } catch (e) { console.error("Failed to purge product images", e); }
       }
 
+      productsChanged();
       invalidatePublicCaches();
       toast({ title: "Produit supprimé avec succès ✓" });
     } catch (e: any) {
       console.error("Product deletion exception:", e);
-      setProducts(previousProducts);
       toast({
         title: "Erreur",
         description: e?.message || "Erreur inattendue lors de la suppression.",
@@ -1236,37 +1103,35 @@ const ShopEditor = () => {
     }
   };
 
-  const toggleProductStatus = async (productId: string, currentPublishedState: boolean) => {
-    const nextPublishedState = !currentPublishedState;
-    const target = products.find(p => p.id === productId);
-    if (nextPublishedState && target && !(Number(target.price) > 0)) {
+  /** Renvoie false si la visibilité n'a pas changé (le tableau annule alors son affichage anticipé). */
+  const toggleProductStatus = async (product: Product): Promise<boolean> => {
+    const nextPublishedState = !product.is_published;
+    if (nextPublishedState && !(Number(product.price) > 0)) {
       toast({ title: "Prix manquant", description: PUBLISHED_PRICE_ERROR, variant: "destructive" });
-      return;
+      return false;
     }
-    // Optimistic UI state update
-    setProducts(prev => prev.map(p => p.id === productId ? { ...p, is_published: nextPublishedState } : p));
 
     const { error } = await supabase
       .from("products")
       .update({ is_published: nextPublishedState })
-      .eq("id", productId);
+      .eq("id", product.id);
 
     if (error) {
       console.error("Failed to toggle product published state:", error);
-      // Rollback on error
-      setProducts(prev => prev.map(p => p.id === productId ? { ...p, is_published: currentPublishedState } : p));
       toast({
         title: "Erreur de modification",
         description: "Impossible de modifier la visibilité du produit.",
         variant: "destructive"
       });
-      return;
+      return false;
     }
 
+    productsChanged();
     invalidatePublicCaches();
     toast({
       title: nextPublishedState ? "Produit activé & visible sur la boutique" : "Produit désactivé (masqué)",
     });
+    return true;
   };
 
   const uploadProductImage = async (
@@ -1336,13 +1201,7 @@ const ShopEditor = () => {
             : (prev.product_images || []);
           return { ...prev, product_images: sortProductImages([...previous, insertedImage]) };
         });
-        setProducts(prev => prev.map(product => {
-          if (product.id !== productId) return product;
-          const previous = shouldBePrimary
-            ? (product.product_images || []).map(img => ({ ...img, is_primary: false }))
-            : (product.product_images || []);
-          return { ...product, product_images: sortProductImages([...previous, insertedImage]) };
-        }));
+        productsChanged();
       }
 
       if (refresh) fetchData();
@@ -1355,36 +1214,34 @@ const ShopEditor = () => {
     }
   };
 
-  const updateOrderStatus = async (orderId: string, status: string) => {
-    const previous = orders.find(o => o.id === orderId);
-    // Mise à jour immédiate de l'écran, annulée si le serveur refuse.
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, order_status: status, is_read: true } : o));
+  // La liste des commandes affiche le changement tout de suite et l'annule si l'on renvoie false.
+  const updateOrderStatus = async (orderId: string, status: string): Promise<boolean> => {
     const { error } = await supabase.from("orders").update({ order_status: status, is_read: true }).eq("id", orderId);
     if (error) {
-      if (previous) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, order_status: previous.order_status, is_read: previous.is_read } : o));
       toast({ title: "Statut non modifié", description: error.message || "Vous n'avez peut-être pas les droits sur cette commande.", variant: "destructive" });
-      return;
+      return false;
     }
     toast({ title: "Statut mis à jour" });
-    // Le serveur peut réagir au changement (transfert automatique au livreur) : on recharge.
-    fetchData();
+    // Le serveur peut réagir au changement (transfert automatique au livreur) : on relit.
+    refreshOrderSummary();
+    return true;
   };
 
-  const markOrderRead = async (orderId: string) => {
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, is_read: true } : o));
+  const markOrderRead = async (orderId: string): Promise<boolean> => {
     const { error } = await supabase.from("orders").update({ is_read: true }).eq("id", orderId);
     if (error) {
       console.error("Failed to mark order as read", error);
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, is_read: false } : o));
+      return false;
     }
+    refreshOrderSummary();
+    return true;
   };
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (!shop) return <div className="min-h-screen flex items-center justify-center"><p>Boutique introuvable</p></div>;
 
   const primaryColor = shop.primary_color || "#2563eb";
-  // Les commandes annulées ou retournées ne sont pas du chiffre d'affaires.
-  const totalRevenue = orders.reduce((sum, o) => sum + (EXCLUDED_FROM_REVENUE.has(o.order_status) ? 0 : o.total), 0);
+  const catalogProducts = catalog?.shopId === shop.id ? catalog.products : null;
 
   const openPreview = () => window.open(shop?.is_activated && shop?.is_published ? `/shop/${shop.slug}` : `/shop-preview/${shop.id}`, "_blank");
 
@@ -1428,7 +1285,7 @@ const ShopEditor = () => {
     onSectionChange: (s: ActiveSection) => { setActiveSection(s); setMobileSidebarOpen(false); },
     unreadOrders,
     pendingReviews,
-    productCount: products.length,
+    productCount,
     isActivated: !!isActivated,
     onBack: () => navigate("/shop-manager"),
     onSave: saveShop,
@@ -1570,8 +1427,9 @@ const ShopEditor = () => {
                 {activating ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}
                 Activer ma boutique (1 300 FCFA)
               </Button>
+              <PaymentNetworks />
               <p className="text-[11px] text-center text-muted-foreground">
-                🔒 Paiement sécurisé multi-réseaux (Orange Money 🟠, MTN 🟡, Wave 🔵, Moov 🟢, Carte 💳) via GeniusPay.
+                🔒 Paiement sécurisé multi-réseaux via GeniusPay.
               </p>
             </div>
           </DialogContent>
@@ -1625,11 +1483,18 @@ const ShopEditor = () => {
         <div className="px-4 md:px-8 py-6 md:py-8">
           <Suspense fallback={<SectionFallback />}>
           {activeSection === "overview" && (
-            <ShopOverview orders={orders} productCount={products.length} totalRevenue={totalRevenue} unreadOrders={unreadOrders} onViewAllOrders={() => setActiveSection("orders")} isRestricted={isRestricted} />
+            orderSummary ? (
+              <ShopOverview summary={orderSummary} productCount={productCount} onViewAllOrders={() => setActiveSection("orders")} isRestricted={isRestricted} />
+            ) : orderSummaryFailed ? (
+              <Card className="p-8 text-center space-y-3">
+                <p className="text-sm text-muted-foreground">Les indicateurs n'ont pas pu être chargés.</p>
+                <Button variant="outline" size="sm" onClick={refreshOrderSummary}>Réessayer</Button>
+              </Card>
+            ) : <SectionFallback />
           )}
 
           {activeSection === "statistics" && (
-            <ShopStatistics orders={orders} products={products} primaryColor={primaryColor} visits={visits} monthlyGoal={shop.monthly_goal || 1000000} codDeliveryRate={shop.cod_delivery_rate ?? 100} />
+            <ShopStatistics ordersShopId={shop.id} ordersRevision={orderSummaryRevision} products={productNames?.shopId === shop.id ? productNames.products : []} primaryColor={primaryColor} visits={visits} monthlyGoal={shop.monthly_goal || 1000000} codDeliveryRate={shop.cod_delivery_rate ?? 100} />
           )}
 
           {activeSection === "theme" && (
@@ -1640,20 +1505,23 @@ const ShopEditor = () => {
 
           {activeSection === "shop-themes" && (
             <StoreRestrictedLockScreen shopId={shop.id} isRestricted={isRestricted}>
-              <ShopThemesManager
-                shop={shop}
-                setShop={setShop}
-                products={products}
-                onCustomize={() => setActiveSection("theme")}
-                onOpenVisualEditor={() => setShowVisualEditor(true)}
-              />
+              {catalogProducts ? (
+                <ShopThemesManager
+                  shop={shop}
+                  setShop={setShop}
+                  products={catalogProducts}
+                  onCustomize={() => setActiveSection("theme")}
+                  onOpenVisualEditor={() => setShowVisualEditor(true)}
+                />
+              ) : <SectionFallback />}
             </StoreRestrictedLockScreen>
           )}
 
           {activeSection === "products" && (
             <StoreRestrictedLockScreen shopId={shop.id} isRestricted={isRestricted}>
               <ProductsTable
-                products={products}
+                shopId={shop.id}
+                revision={productsRevision}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onAddProduct={() => { resetProductForm(); setEditingProduct(null); setShowProductEditor(true); }}
@@ -1667,7 +1535,6 @@ const ShopEditor = () => {
                 }}
                 onDeleteProduct={deleteProduct}
                 onToggleStatus={toggleProductStatus}
-                onUploadImage={uploadProductImage}
                 onPreviewProduct={
                   shop?.is_activated && shop?.is_published
                     ? (product) => {
@@ -1677,12 +1544,9 @@ const ShopEditor = () => {
                       }
                     : undefined
                 }
-                primaryColor={primaryColor}
-                orders={orders}
                 shopSlug={shop.slug}
-                shopId={shop.id}
                 stockQrEnabled={!!shop.stock_qr_enabled}
-                onStockChanged={() => { void fetchDataNow(true); }}
+                onStockChanged={productsChanged}
               />
             </StoreRestrictedLockScreen>
           )}
@@ -1691,8 +1555,8 @@ const ShopEditor = () => {
             const info = computeShopPaymentInfo(shop);
             const ownerLocked = !!shop?.is_suspended || info.isLocked || info.isFinal;
             return ownerLocked
-              ? <LockedOrdersScreen shopId={shop.id} paymentDeadline={shop.payment_deadline} ordersCount={orders?.length || 0} isFinal={info.isFinal} />
-              : <OrdersList shopId={shop.id} orders={orders} onUpdateStatus={updateOrderStatus} onMarkRead={markOrderRead} onOrderUpdated={fetchData} isRestricted={isRestricted} />;
+              ? <LockedOrdersScreen shopId={shop.id} paymentDeadline={shop.payment_deadline} ordersCount={orderSummary?.totalCount ?? 0} isFinal={info.isFinal} />
+              : <OrdersList key={shop.id} shopId={shop.id} revision={orderSummaryRevision} onUpdateStatus={updateOrderStatus} onMarkRead={markOrderRead} onOrderUpdated={fetchData} isRestricted={isRestricted} />;
           })()}
 
           {activeSection === "abandoned" && shop?.id && (() => {
@@ -1724,11 +1588,11 @@ const ShopEditor = () => {
               <h2 className="text-xl font-bold">Boutique</h2>
               <Card className="p-6 space-y-5">
                 <h3 className="font-bold text-lg flex items-center gap-2"><ImageIcon className="h-5 w-5" /> Identité visuelle</h3>
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-3">
                     <Label>Logo</Label>
                     <div className="flex items-center gap-4">
-                      <div className="h-20 w-36 rounded-2xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30 p-1.5">
+                      <div className="shrink-0 h-20 w-36 rounded-2xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30 p-1.5">
                         {shop.logo_url ? <img src={shop.logo_url} alt="" className="h-full w-full object-contain" /> : <Store className="h-8 w-8 text-muted-foreground" />}
                       </div>
                       <label className="cursor-pointer">
@@ -1740,7 +1604,7 @@ const ShopEditor = () => {
                   <div className="space-y-3">
                     <Label>Favicon</Label>
                     <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30">
+                      <div className="shrink-0 h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted/30">
                         {shop.favicon_url ? <img src={shop.favicon_url} alt="" className="h-full w-full object-contain" /> : <Globe className="h-6 w-6 text-muted-foreground" />}
                       </div>
                       <label className="cursor-pointer">
@@ -1763,13 +1627,13 @@ const ShopEditor = () => {
 
                   {/* Mode d'affichage de l'en-tête (Header Display Mode) */}
                   <div className="pt-4 border-t space-y-3 col-span-full">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label className="font-extrabold text-sm flex items-center gap-2">
                         <Store className="h-4 w-4 text-primary" /> Mode d'affichage dans l'en-tête &amp; sur les fiches produits
                       </Label>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">✨ Toutes les pages</span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
                       {[
                         { id: "logo_only", label: "Logo uniquement", desc: "Masque le texte pour éviter tout doublon avec l'image du logo (Recommandé)" },
                         { id: "both", label: "Logo + Nom", desc: "Affiche l'image du logo ET le nom texte à côté" },
@@ -1836,13 +1700,13 @@ const ShopEditor = () => {
             </div>
           )}
 
-          {activeSection === "homepage" && (
+          {activeSection === "homepage" && (catalogProducts ? (
             <HomepageBuilder
               shop={shop}
               setShop={setShop}
-              products={products as any}
+              products={catalogProducts}
             />
-          )}
+          ) : <SectionFallback />)}
 
           {activeSection === "settings" && (
             <StoreRestrictedLockScreen shopId={shop.id} isRestricted={isRestricted}>
@@ -1851,7 +1715,7 @@ const ShopEditor = () => {
           )}
 
           {activeSection === "billing" && (
-            <BillingHistory shopId={shop.id} shop={shop} orderCount={orders.length} />
+            <BillingHistory shopId={shop.id} shop={shop} orderCount={orderSummary?.totalCount ?? 0} />
           )}
 
           {activeSection === "reviews" && (
@@ -1863,16 +1727,16 @@ const ShopEditor = () => {
           )}
 
           {activeSection === "finances" && (
-            <ShopFinances shopId={shop.id} shop={shop} orders={orders as any} />
+            <ShopFinances shopId={shop.id} shop={shop} ordersRevision={orderSummaryRevision} />
           )}
 
-          {activeSection === "ai-optimizer" && (
+          {activeSection === "ai-optimizer" && (catalogProducts ? (
             <ProductAIOptimizer
               shop={shop as any}
-              products={products as any}
+              products={catalogProducts as any}
               onShopUpdate={(patch) => setShop((s: any) => ({ ...s, ...patch }))}
             />
-          )}
+          ) : <SectionFallback />)}
 
           {activeSection === "assistant" && (
             <ShopAssistantSettings shopId={shop.id} isActivated={!!shop.is_activated} />

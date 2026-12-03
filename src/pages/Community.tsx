@@ -536,7 +536,7 @@ const Community = () => {
         <meta name="description" content="Discutez en temps réel avec la communauté Ecomfy : posez vos questions, partagez vos idées, échangez avec d'autres entrepreneurs." />
       </Helmet>
 
-      <div className="flex flex-col h-[calc(100dvh-4rem)] md:h-dvh bg-background">
+      <div className="flex flex-col h-[calc(100dvh-4rem-var(--env-banner-h,0px))] md:h-[calc(100dvh-var(--env-banner-h,0px))] bg-background">
         {/* Channel header */}
         <div className="border-b bg-card/50 backdrop-blur px-4 md:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
@@ -864,7 +864,7 @@ const Community = () => {
                   value={body}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Message #Général · @ pour mentionner"
+                  placeholder="Message #Général"
                   rows={1}
                   maxLength={COMMUNITY_MAX_BODY}
                   className="flex-1 min-h-[36px] max-h-32 resize-none border-0 focus-visible:ring-0 px-1 py-1.5 bg-transparent"
@@ -879,7 +879,7 @@ const Community = () => {
                 </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+            <p className="hidden md:block text-[10px] text-muted-foreground mt-1.5 px-1">
               @ Mentions · Entrée pour envoyer · Maj+Entrée pour saut de ligne
             </p>
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { isCustomShopHostname } from "@/lib/leanShopPath";
 import { SmartVariantSelector } from "@/components/shop/SmartVariantSelector";
 import { cleanSelectedVariants, missingVariantGroups, usableVariantGroups } from "@/lib/productVariants";
 import { htmlToPlainText } from "@/lib/sanitizeProductHtml";
@@ -313,8 +314,8 @@ const ShopView = () => {
     // from the current hostname (e.g. https://maboutique.com → shop with
     // custom_domain = 'maboutique.com').
     const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase().replace(/^www\./, "") : "";
-    const KNOWN_HOSTS = ["ecomfy.cloud", "www.ecomfy.cloud", "visuelpro.cloud", "www.visuelpro.cloud", "localhost", "visualpro-african-ai-creations.lovable.app"];
-    const isCustomHost = host && !KNOWN_HOSTS.includes(host) && !host.endsWith(".lovable.app") && !host.endsWith(".lovable.dev") && !host.endsWith(".lovableproject.com");
+    // Même règle que le routage (App/ShopApp) : les domaines et sous-domaines d'Ecomfy ne sont pas des boutiques.
+    const isCustomHost = isCustomShopHostname(host, import.meta.env.DEV);
     if (!slug && !id && !isCustomHost) return;
     setFetchError(null);
     // Stale-while-revalidate: hydrate instantly from cache when available,
@@ -767,7 +768,7 @@ const ShopView = () => {
 
   if (loading) return (
     <div className="min-h-screen bg-white">
-      <div className="border-b sticky top-0 z-40 bg-white">
+      <div className="border-b env-sticky sticky top-0 z-40 bg-white">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-8 w-8 rounded-lg bg-gray-200 animate-pulse" />
@@ -1336,7 +1337,7 @@ const ShopView = () => {
           </div>
         )}
         {selectedCategory !== "all" && (
-          <div className="sticky top-0 z-40 flex items-center justify-center gap-3 border-b bg-white/95 px-4 py-2.5 text-sm backdrop-blur">
+          <div className="env-sticky sticky top-0 z-40 flex items-center justify-center gap-3 border-b bg-white/95 px-4 py-2.5 text-sm backdrop-blur">
             <span className="text-gray-600">Catégorie : <b className="text-gray-900">{selectedCategory}</b></span>
             <button
               type="button"
@@ -1443,7 +1444,7 @@ const ShopView = () => {
 
       {/* Sticky Header - Premium Glassmorphism */}
       <header
-        className="border-b sticky top-0 z-40 bg-[var(--shop-header-mobile-bg,rgba(255,255,255,0.85))] md:bg-[var(--shop-header-desktop-bg,rgba(255,255,255,0.85))] border-[color:var(--shop-header-mobile-border)] md:border-[color:var(--shop-header-desktop-border)] backdrop-blur-xl shadow-sm transition-all duration-300"
+        className="border-b env-sticky sticky top-0 z-40 bg-[var(--shop-header-mobile-bg,rgba(255,255,255,0.85))] md:bg-[var(--shop-header-desktop-bg,rgba(255,255,255,0.85))] border-[color:var(--shop-header-mobile-border)] md:border-[color:var(--shop-header-desktop-border)] backdrop-blur-xl shadow-sm transition-all duration-300"
         style={{
           ...(themeConfig.header_mobile_bg || themeConfig.header_desktop_bg ? {
             "--shop-header-mobile-bg": themeConfig.header_mobile_bg || themeConfig.header_desktop_bg,
@@ -1627,7 +1628,7 @@ const ShopView = () => {
               })()}
 
               {heroSubtitle && (
-                <p dir={isRtlLang(shopLang) ? "rtl" : undefined} className="text-lg sm:text-xl md:text-2xl text-gray-200 max-w-3xl mx-auto leading-relaxed font-medium mb-10 text-balance drop-shadow-md">
+                <p dir={isRtlLang(shopLang) ? "rtl" : undefined} className={`${heroSubtitle.length > 160 ? "text-sm sm:text-base md:text-lg" : "text-lg sm:text-xl md:text-2xl"} text-gray-200 max-w-3xl mx-auto leading-relaxed font-medium mb-10 text-balance drop-shadow-md`}>
                   {heroSubtitle}
                 </p>
               )}

@@ -1,0 +1,4 @@
+# Résultats des tests de charge et journaux : à ne pas commiter.
+loadtest-*
+*.log
+log.txt

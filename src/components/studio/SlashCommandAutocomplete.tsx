@@ -79,7 +79,7 @@ export const SlashCommandAutocomplete: React.FC<SlashCommandAutocompleteProps> =
             <h4 className="text-xs font-bold text-foreground tracking-tight flex items-center gap-1.5">
               Commandes Créatives Studio IA <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0E7C66]/20 text-[#0E7C66] font-semibold">/command</span>
             </h4>
-            <p className="text-[11px] text-muted-foreground">Sélectionnez une direction créative pour guider l'IA</p>
+            <p className="hidden sm:block text-[11px] text-muted-foreground">Sélectionnez une direction créative pour guider l'IA</p>
           </div>
         </div>
         <button
@@ -112,7 +112,7 @@ export const SlashCommandAutocomplete: React.FC<SlashCommandAutocompleteProps> =
       </div>
 
       {/* Command List */}
-      <div className="max-h-64 overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
+      <div className="max-h-[min(16rem,28vh)] overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
         {filteredCommands.length === 0 ? (
           <div className="p-6 text-center text-xs text-muted-foreground">
             Aucune commande créative ne correspond à « <span className="font-semibold">{filterText}</span> »

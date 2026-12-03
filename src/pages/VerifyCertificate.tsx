@@ -96,7 +96,7 @@ const VerifyCertificate = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSearch} className="flex gap-3">
+            <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1">
                 <Label htmlFor="certificate-number" className="sr-only">
                   Numéro de certificat

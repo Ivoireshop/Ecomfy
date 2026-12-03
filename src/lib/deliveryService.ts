@@ -1,10 +1,39 @@
 import { supabase } from "@/integrations/supabase/client";
+import { readPage, searchFilter, type PageResult, readAll } from "@/lib/pagination";
+import type { DeliveryCompanyOverview } from "@/lib/deliveryOverview";
 import {
   DeliveryAuditEntry,
   DeliveryCompany,
   DeliveryCompanyKyc,
   DeliveryCompanyLocation,
+  DeliveryDirectoryCard,
+  DeliveryAgentVisit,
+  DeliveryFieldAgent,
+  DeliveryFieldVisitAdmin,
+  DeliveryPendingVerification,
+  DeliveryVisitOutcome,
+  DeliveryVisitSummary,
+  VisitChecks,
+  DeliveryDirectoryResult,
+  DeliveryFeeKind,
+  DeliveryFeeOverview,
+  DeliveryFeeSettings,
+  DeliveryCompanyFinance,
+  DeliveryFinanceSummary,
+  DeliveryPremiumPlan,
+  DeliveryPremiumStatus,
+  DeliveryFeeStatus,
+  DeliveryProfileInput,
+  DeliveryProfileType,
   DeliveryDispatch,
+  DeliveryDispatchHistoryEntry,
+  DeliveryDriverStats,
+  DeliveryAdminOperations,
+  ShopDispatchSummary,
+  DeliveryWorkspace,
+  DeliveryStaffMember,
+  DeliveryStaffRole,
+  DeliveryAssignableDriver,
   DeliveryCashTransfer,
   DeliveryNotification,
   DeliveryVerificationStatus,
@@ -177,6 +206,386 @@ export const deliveryService = {
     return data ? withKyc(data) : null;
   },
 
+  /** Espace de travail (propriétaire ou collaborateur) ; null si le compte n'appartient à aucune structure. */
+  async getMyWorkspace(): Promise<DeliveryWorkspace | null> {
+    const { data, error } = await db.rpc("delivery_my_workspace");
+    if (error) {
+      console.error("Error fetching delivery workspace:", error);
+      return null;
+    }
+    return (data as DeliveryWorkspace | null) ?? null;
+  },
+
+  async getAssignableDrivers(companyId: string): Promise<DeliveryAssignableDriver[]> {
+    const { data, error } = await db.rpc("delivery_company_drivers", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryAssignableDriver[];
+  },
+
+  async listTeam(companyId: string): Promise<DeliveryStaffMember[]> {
+    const { data, error } = await db.rpc("delivery_staff_list", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryStaffMember[];
+  },
+
+  /** Renvoie le jeton d'invitation : le lien à transmettre est /delivery/join?token=… */
+  async inviteStaff(companyId: string, email: string, role: DeliveryStaffRole, driverId?: string | null): Promise<string> {
+    const { data, error } = await db.rpc("delivery_staff_invite", {
+      _company_id: companyId,
+      _email: email,
+      _role: role,
+      _driver_id: driverId || null,
+    });
+    if (error) throw new Error(error.message);
+    return (data as { token: string }).token;
+  },
+
+  async acceptInvitation(token: string): Promise<{ success: boolean; error?: string; company_name?: string; role?: string }> {
+    const { data, error } = await db.rpc("delivery_staff_accept", { _token: token });
+    if (error) throw new Error(error.message);
+    return data as { success: boolean; error?: string; company_name?: string; role?: string };
+  },
+
+  async setStaffStatus(staffId: string, status: "active" | "inactive"): Promise<void> {
+    const { error } = await db.rpc("delivery_staff_set_status", { _staff_id: staffId, _status: status });
+    if (error) throw new Error(error.message);
+  },
+
+  async setStaffRole(staffId: string, role: DeliveryStaffRole, driverId?: string | null): Promise<void> {
+    const { error } = await db.rpc("delivery_staff_set_role", { _staff_id: staffId, _role: role, _driver_id: driverId || null });
+    if (error) throw new Error(error.message);
+  },
+
+  async revokeStaffInvite(staffId: string): Promise<void> {
+    const { error } = await db.rpc("delivery_staff_revoke_invite", { _staff_id: staffId });
+    if (error) throw new Error(error.message);
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Vérification physique (cahier §5)
+  // ---------------------------------------------------------------------------------------------------------------
+
+  async getFieldAgents(): Promise<DeliveryFieldAgent[]> {
+    const { data, error } = await db.rpc("delivery_admin_field_agents");
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryFieldAgent[];
+  },
+
+  async setFieldAgent(input: { email: string; fullName: string; phone?: string; active?: boolean }): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_set_field_agent", {
+      _email: input.email,
+      _full_name: input.fullName,
+      _phone: input.phone ?? null,
+      _active: input.active ?? true,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async getPendingVerifications(): Promise<DeliveryPendingVerification[]> {
+    const { data, error } = await db.rpc("delivery_admin_pending_verifications");
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryPendingVerification[];
+  },
+
+  async getFieldVisits(status?: string): Promise<DeliveryFieldVisitAdmin[]> {
+    const { data, error } = await db.rpc("delivery_admin_field_visits", { _status: status ?? null });
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryFieldVisitAdmin[];
+  },
+
+  async scheduleVisit(input: { companyId: string; agentId: string; scheduledFor: string; instructions?: string }): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_schedule_visit", {
+      _company_id: input.companyId,
+      _agent_id: input.agentId,
+      _scheduled_for: input.scheduledFor,
+      _instructions: input.instructions ?? null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async cancelVisit(visitId: string, reason: string): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_cancel_visit", { _visit_id: visitId, _reason: reason });
+    if (error) throw new Error(error.message);
+  },
+
+  async getRequireVisit(): Promise<boolean> {
+    const { data, error } = await db.rpc("delivery_admin_get_settings");
+    if (error) throw new Error(error.message);
+    return (data as Record<string, unknown> | null)?.require_field_visit === true;
+  },
+
+  async setRequireVisit(required: boolean): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_set_require_visit", { _required: required });
+    if (error) throw new Error(error.message);
+  },
+
+  // ─── Cotisation, caution et activation (§4.1) ───
+  async getCompanyFees(companyId: string): Promise<DeliveryFeeStatus> {
+    const { data, error } = await db.rpc("delivery_company_fees", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return data as DeliveryFeeStatus;
+  },
+
+  async declareFeePayment(input: { companyId: string; kind: DeliveryFeeKind; method: string; reference?: string; note?: string }): Promise<void> {
+    const { error } = await db.rpc("delivery_company_declare_payment", {
+      _company_id: input.companyId,
+      _kind: input.kind,
+      _method: input.method,
+      _reference: input.reference || null,
+      _note: input.note || null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async getFeeSettings(): Promise<DeliveryFeeSettings> {
+    const { data, error } = await db.rpc("delivery_admin_fee_settings");
+    if (error) throw new Error(error.message);
+    return data as DeliveryFeeSettings;
+  },
+
+  async setFeeSettings(input: {
+    membershipAmount: number;
+    membershipPeriodMonths: number;
+    depositAmount: number;
+    currency: string;
+    refundPolicy: string;
+    requireActivation: boolean;
+  }): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_set_fee_settings", {
+      _membership_amount: input.membershipAmount,
+      _membership_period_months: input.membershipPeriodMonths,
+      _deposit_amount: input.depositAmount,
+      _currency: input.currency,
+      _refund_policy: input.refundPolicy,
+      _require_activation: input.requireActivation,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async getFeeOverview(): Promise<DeliveryFeeOverview> {
+    const { data, error } = await db.rpc("delivery_admin_fee_overview");
+    if (error) throw new Error(error.message);
+    return data as DeliveryFeeOverview;
+  },
+
+  async decideFeePayment(paymentId: string, approve: boolean, note?: string): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_decide_payment", { _payment_id: paymentId, _approve: approve, _note: note || null });
+    if (error) throw new Error(error.message);
+  },
+
+  async recordFeePayment(input: { companyId: string; kind: DeliveryFeeKind; amount: number; method: string; reference?: string; note?: string }): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_record_payment", {
+      _company_id: input.companyId,
+      _kind: input.kind,
+      _amount: input.amount,
+      _method: input.method,
+      _reference: input.reference || null,
+      _note: input.note || null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async refundDeposit(companyId: string, note: string): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_refund_deposit", { _company_id: companyId, _note: note });
+    if (error) throw new Error(error.message);
+  },
+
+  async setActivation(companyId: string, suspended: boolean, waived: boolean, reason?: string): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_set_activation", {
+      _company_id: companyId,
+      _suspended: suspended,
+      _waived: waived,
+      _reason: reason || null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  // ─── Gestion financière de l'administration (§11.3) ───
+  async getFinanceSummary(from?: Date | null, to?: Date | null): Promise<DeliveryFinanceSummary> {
+    const { data, error } = await db.rpc("delivery_admin_finance_summary", {
+      _from: from ? from.toISOString() : null,
+      _to: to ? to.toISOString() : null,
+    });
+    if (error) throw new Error(error.message);
+    return data as DeliveryFinanceSummary;
+  },
+
+  async getCompanyFinance(companyId: string): Promise<DeliveryCompanyFinance> {
+    const { data, error } = await db.rpc("delivery_admin_company_finance", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return data as DeliveryCompanyFinance;
+  },
+
+  // ─── Abonnement Premium (§4.2) ───
+  async getCompanyPremium(companyId: string): Promise<DeliveryPremiumStatus> {
+    const { data, error } = await db.rpc("delivery_company_premium", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return data as DeliveryPremiumStatus;
+  },
+
+  async declarePremium(input: { companyId: string; planCode: string; method: string; reference?: string; note?: string }): Promise<void> {
+    const { error } = await db.rpc("delivery_company_declare_premium", {
+      _company_id: input.companyId,
+      _plan_code: input.planCode,
+      _method: input.method,
+      _reference: input.reference || null,
+      _note: input.note || null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async setPremiumPlans(plans: DeliveryPremiumPlan[]): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_set_premium_plans", { _plans: plans });
+    if (error) throw new Error(error.message);
+  },
+
+  async recordPremium(input: { companyId: string; planCode: string; method: string; reference?: string; note?: string }): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_record_premium", {
+      _company_id: input.companyId,
+      _plan_code: input.planCode,
+      _method: input.method,
+      _reference: input.reference || null,
+      _note: input.note || null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async endPremium(companyId: string, reason: string): Promise<void> {
+    const { error } = await db.rpc("delivery_admin_end_premium", { _company_id: companyId, _reason: reason });
+    if (error) throw new Error(error.message);
+  },
+
+  /** Vrai si le compte connecté est un agent terrain actif (affiche l'entrée « Missions terrain »). */
+  async isFieldAgent(): Promise<boolean> {
+    const { data, error } = await db.rpc("delivery_is_field_agent");
+    return !error && data === true;
+  },
+
+  async getAgentVisits(): Promise<DeliveryAgentVisit[]> {
+    const { data, error } = await db.rpc("delivery_agent_my_visits");
+    if (error) throw new Error(error.message);
+    return (data || []) as DeliveryAgentVisit[];
+  },
+
+  async startVisit(visitId: string): Promise<void> {
+    const { error } = await db.rpc("delivery_agent_start_visit", { _visit_id: visitId });
+    if (error) throw new Error(error.message);
+  },
+
+  async submitVisit(input: {
+    visitId: string;
+    outcome: DeliveryVisitOutcome;
+    checks: VisitChecks;
+    observations: string;
+    photos: string[];
+    visitedOn?: string;
+  }): Promise<void> {
+    const { error } = await db.rpc("delivery_agent_submit_visit", {
+      _visit_id: input.visitId,
+      _outcome: input.outcome,
+      _checks: input.checks,
+      _observations: input.observations,
+      _photos: input.photos,
+      _visited_on: input.visitedOn ?? null,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  /** Dépose une photo de visite dans le dossier de l'agent (bucket privé) et renvoie son chemin. */
+  async uploadVisitPhoto(file: File): Promise<string> {
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) throw new Error("Connexion requise.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("La photo doit être au format JPG, PNG ou WEBP.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Une photo ne doit pas dépasser 10 Mo.");
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${userData.user.id}/visit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await supabase.storage.from("delivery-visits").upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw new Error(error.message);
+    return path;
+  },
+
+  /** Liens signés de 10 minutes pour afficher des photos de visite (agent auteur ou administrateur). */
+  async getVisitPhotoUrls(paths: string[]): Promise<Record<string, string>> {
+    if (paths.length === 0) return {};
+    const { data, error } = await supabase.storage.from("delivery-visits").createSignedUrls(paths, 600);
+    if (error) throw new Error(error.message);
+    const out: Record<string, string> = {};
+    for (const row of data ?? []) if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
+    return out;
+  },
+
+  /** Statut de vérification et visite en cours, sans rapport ni photos (propriétaire du dossier ou administrateur). */
+  async getVisitSummary(companyId: string): Promise<DeliveryVisitSummary | null> {
+    const { data, error } = await db.rpc("delivery_company_visit_summary", { _company_id: companyId });
+    if (error) {
+      console.error("Error fetching visit summary:", error);
+      return null;
+    }
+    return data as DeliveryVisitSummary;
+  },
+
+  /** Répertoire (cahier §2) : structures et livreurs indépendants vérifiés. Seuls les champs publics sortent de la base. */
+  async searchDirectory(params: {
+    query?: string;
+    city?: string;
+    profileType?: DeliveryProfileType | null;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<DeliveryDirectoryResult> {
+    const { data, error } = await db.rpc("delivery_directory_search", {
+      _query: params.query?.trim() || null,
+      _city: params.city?.trim() || null,
+      _profile_type: params.profileType ?? null,
+      _limit: params.limit ?? 24,
+      _offset: params.offset ?? 0,
+    });
+    if (error) throw new Error(error.message);
+    const result = (data ?? { total: 0, items: [] }) as DeliveryDirectoryResult;
+    return { total: result.total ?? 0, items: result.items ?? [] };
+  },
+
+  async getDirectoryCard(companyId: string): Promise<DeliveryDirectoryCard> {
+    const { data, error } = await db.rpc("delivery_directory_get", { _company_id: companyId });
+    if (error) throw new Error(error.message);
+    return data as DeliveryDirectoryCard;
+  },
+
+  /** URL publique d'un logo (bucket « delivery-logos »). */
+  logoPublicUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+    return supabase.storage.from("delivery-logos").getPublicUrl(path).data.publicUrl;
+  },
+
+  /** Dépose un logo dans le dossier de l'utilisateur et renvoie son chemin. */
+  async uploadLogo(file: File): Promise<string> {
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) throw new Error("Connexion requise.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Le logo doit être une image JPG, PNG ou WEBP.");
+    if (file.size > 2 * 1024 * 1024) throw new Error("Le logo ne doit pas dépasser 2 Mo.");
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${userData.user.id}/logo-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("delivery-logos").upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw new Error(error.message);
+    return path;
+  },
+
+  /**
+   * Met à jour la fiche du responsable. La base impose ses règles : une modification de l'adresse, de la ville ou du nom
+   * d'une structure approuvée la renvoie en vérification (badge retiré), et les indicateurs de performance sont intouchables.
+   * Renvoie le dossier après mise à jour pour que l'écran affiche le statut réel.
+   */
+  async updateMyProfile(companyId: string, input: Partial<DeliveryProfileInput>): Promise<DeliveryCompany> {
+    const { data, error } = await db
+      .from("delivery_companies")
+      .update(input)
+      .eq("id", companyId)
+      .select(COMPANY_SELECT)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("Modification refusée : ce dossier n'est pas le vôtre.");
+    return withKyc(data);
+  },
+
   /** Annuaire des vendeurs : structures approuvées (sans livreurs ni identité, que la base ne leur montre pas). */
   async getVerifiedCompaniesForCity(city: string): Promise<DeliveryCompany[]> {
     const { data, error } = await db
@@ -202,25 +611,39 @@ export const deliveryService = {
     });
   },
 
-  /** Back-office : dossiers par statut (réservé aux administrateurs par la RLS). */
-  async getAdminApplications(statusFilter?: DeliveryVerificationStatus | "all"): Promise<DeliveryCompany[]> {
-    let query = db.from("delivery_companies").select(COMPANY_SELECT).order("created_at", { ascending: false });
-    if (statusFilter && statusFilter !== "all") query = query.eq("verification_status", statusFilter);
-
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    return ((data || []) as Record<string, unknown>[]).map(withKyc);
+  /** Back-office : une page de dossiers (réservé aux administrateurs par la RLS). */
+  async getAdminApplications(params: {
+    status: DeliveryVerificationStatus | "all";
+    search: string;
+    page: number;
+    pageSize: number;
+  }): Promise<PageResult<DeliveryCompany>> {
+    const filter = searchFilter(["company_name", "city", "manager_name"], params.search);
+    const result = await readPage<Record<string, unknown>>(params.page, params.pageSize, (from, to) => {
+      let query = db
+        .from("delivery_companies")
+        .select(COMPANY_SELECT, { count: "exact" })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (params.status !== "all") query = query.eq("verification_status", params.status);
+      if (filter) query = query.or(filter);
+      return query;
+    });
+    return { total: result.total, rows: result.rows.map(withKyc) };
   },
 
-  /** Nombre de dossiers par statut (pastilles du back-office). */
-  async getAdminStatusCounts(): Promise<Record<string, number>> {
-    const { data, error } = await db.from("delivery_companies").select("verification_status");
-    if (error) throw new Error(error.message);
-    const counts: Record<string, number> = {};
-    for (const row of (data || []) as Array<{ verification_status: string }>) {
-      counts[row.verification_status] = (counts[row.verification_status] ?? 0) + 1;
-    }
-    return counts;
+  /** Nombre de dossiers par statut (pastilles du back-office), compté en base ; `all` couvre tous les statuts. */
+  async getAdminStatusCounts(statuses: DeliveryVerificationStatus[]): Promise<Record<string, number>> {
+    const count = async (status?: DeliveryVerificationStatus) => {
+      let query = db.from("delivery_companies").select("id", { count: "exact", head: true });
+      if (status) query = query.eq("verification_status", status);
+      const { count: total, error } = await query;
+      if (error) throw new Error(error.message);
+      return total ?? 0;
+    };
+    const [all, ...each] = await Promise.all([count(), ...statuses.map((status) => count(status))]);
+    return Object.fromEntries([["all", all], ...statuses.map((status, i) => [status, each[i]])]);
   },
 
   /** Journal d'audit d'un dossier. Le candidat ne reçoit que les lignes « owner » (la RLS filtre). */
@@ -322,68 +745,41 @@ export const deliveryService = {
     if (error) throw new Error(error.message);
   },
 
+  /** Canal e-mail des notifications (§12) : préférence de l'utilisateur connecté, activée par défaut. */
+  async getEmailPref(): Promise<boolean> {
+    const { data, error } = await (supabase as any).rpc("delivery_get_email_pref");
+    if (error) throw new Error(error.message);
+    return data !== false;
+  },
+
+  async setEmailPref(enabled: boolean): Promise<boolean> {
+    const { data, error } = await (supabase as any).rpc("delivery_set_email_pref", { _enabled: enabled });
+    if (error) throw new Error(error.message);
+    return data !== false;
+  },
+
   /**
-   * Part 1: Seller dispatches order to a delivery partner (2-3 clicks)
+   * Le marchand transmet une commande à une structure. Adresse, destinataire et montant à encaisser sont lus
+   * sur la commande par le serveur ; la structure doit ensuite l'accepter ou la refuser.
    */
   async createDispatch(payload: {
     order_id: string;
-    shop_id: string;
     company_id: string;
-    delivery_address: string;
-    recipient_name: string;
-    recipient_phone: string;
-    city: string;
-    cod_amount: number;
     delivery_fee: number;
     delivery_note?: string;
     customer_parcel_photo_url?: string;
-  }): Promise<DeliveryDispatch> {
-    // 1. Insert Dispatch record
-    const { data: dispatch, error: dispatchErr } = await supabase
-      .from("delivery_dispatches" as any)
-      .insert({
-        order_id: payload.order_id,
-        shop_id: payload.shop_id,
-        company_id: payload.company_id,
-        status: "assigned",
-        delivery_address: payload.delivery_address,
-        recipient_name: payload.recipient_name,
-        recipient_phone: payload.recipient_phone,
-        city: payload.city,
-        cod_amount: payload.cod_amount,
-        delivery_fee: payload.delivery_fee,
-        delivery_note: payload.delivery_note || null,
-        customer_parcel_photo_url: payload.customer_parcel_photo_url || null,
-        assigned_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (dispatchErr || !dispatch) {
-      console.error("Error creating order dispatch:", dispatchErr);
-      throw new Error(dispatchErr?.message || "Impossible d'assigner le livreur.");
+  }): Promise<string> {
+    const { data, error } = await db.rpc("delivery_dispatch_transmit", {
+      _order_id: payload.order_id,
+      _company_id: payload.company_id,
+      _delivery_fee: payload.delivery_fee,
+      _note: payload.delivery_note || null,
+      _parcel_photo_url: payload.customer_parcel_photo_url || null,
+    });
+    if (error || !data) {
+      throw new Error(error?.message || "Impossible de transmettre la commande.");
     }
-
-    // 2. Initialize Cash Transfer Audit Record
-    const netSeller = payload.cod_amount - payload.delivery_fee;
-    const { error: cashErr } = await supabase
-      .from("delivery_cash_transfers" as any)
-      .insert({
-        dispatch_id: (dispatch as any).id,
-        company_id: payload.company_id,
-        shop_id: payload.shop_id,
-        cod_amount: payload.cod_amount,
-        delivery_fee: payload.delivery_fee,
-        net_seller_amount: netSeller > 0 ? netSeller : payload.cod_amount,
-        currency: "XOF",
-        status: "pending_collection",
-      });
-
-    if (cashErr) {
-      console.warn("Warning: Could not create cash audit entry:", cashErr);
-    }
-
-    return (dispatch as unknown) as DeliveryDispatch;
+    return data as string;
   },
 
   /**
@@ -402,43 +798,48 @@ export const deliveryService = {
     return true;
   },
 
-  /**
-   * Update Dispatch Status (Driver / Company / Seller)
-   */
-  async updateDispatchStatus(
-    dispatchId: string,
-    status: DeliveryDispatchStatus,
-    driverId?: string
-  ): Promise<boolean> {
-    const updateObj: any = { status };
-    const now = new Date().toISOString();
-
-    if (driverId) updateObj.assigned_driver_id = driverId;
-    if (status === 'picked_up') updateObj.picked_up_at = now;
-    if (status === 'delivered' || status === 'cod_collected') {
-      updateObj.delivered_at = now;
-      updateObj.cod_collected_at = now;
-    }
-
-    const { error } = await supabase
-      .from("delivery_dispatches" as any)
-      .update(updateObj)
-      .eq("id", dispatchId);
-
-    if (error) {
-      console.error("Error updating dispatch status:", error);
-      throw new Error(error.message);
-    }
-
-    // Also sync cash status if collected
-    if (status === 'cod_collected' || status === 'delivered') {
-      await supabase
-        .from("delivery_cash_transfers" as any)
-        .update({ status: 'collected_by_driver' })
-        .eq("dispatch_id", dispatchId);
-    }
-
+  /** Transition de statut contrôlée par le serveur (qui, depuis quel statut, motif obligatoire pour échec/litige/annulation). */
+  async updateDispatchStatus(dispatchId: string, status: DeliveryDispatchStatus, note?: string): Promise<boolean> {
+    const { error } = await db.rpc("delivery_dispatch_set_status", {
+      _dispatch_id: dispatchId,
+      _status: status,
+      _note: note || null,
+    });
+    if (error) throw new Error(error.message);
     return true;
+  },
+
+  async receiveDispatch(dispatchId: string): Promise<void> {
+    const { error } = await db.rpc("delivery_dispatch_receive", { _dispatch_id: dispatchId });
+    if (error) throw new Error(error.message);
+  },
+
+  async acceptDispatch(dispatchId: string): Promise<void> {
+    const { error } = await db.rpc("delivery_dispatch_accept", { _dispatch_id: dispatchId });
+    if (error) throw new Error(error.message);
+  },
+
+  async refuseDispatch(dispatchId: string, reason: string): Promise<void> {
+    const { error } = await db.rpc("delivery_dispatch_refuse", { _dispatch_id: dispatchId, _reason: reason });
+    if (error) throw new Error(error.message);
+  },
+
+  async assignDispatch(dispatchId: string, driverId: string): Promise<void> {
+    const { error } = await db.rpc("delivery_dispatch_assign", { _dispatch_id: dispatchId, _driver_id: driverId });
+    if (error) throw new Error(error.message);
+  },
+
+  async getDispatchHistory(dispatchId: string): Promise<DeliveryDispatchHistoryEntry[]> {
+    const { data, error } = await supabase
+      .from("delivery_dispatch_history" as any)
+      .select("*")
+      .eq("dispatch_id", dispatchId)
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error("Error fetching dispatch history:", error);
+      return [];
+    }
+    return ((data || []) as unknown) as DeliveryDispatchHistoryEntry[];
   },
 
   /**
@@ -468,11 +869,7 @@ export const deliveryService = {
       throw new Error(error.message);
     }
 
-    await supabase
-      .from("delivery_dispatches" as any)
-      .update({ status: "deposit_pending" })
-      .eq("id", dispatchId);
-
+    await this.updateDispatchStatus(dispatchId, "deposit_pending");
     return true;
   },
 
@@ -495,14 +892,7 @@ export const deliveryService = {
       throw new Error(error.message);
     }
 
-    await supabase
-      .from("delivery_dispatches" as any)
-      .update({
-        status: "completed",
-        seller_payout_completed_at: now,
-      })
-      .eq("id", dispatchId);
-
+    await this.updateDispatchStatus(dispatchId, "completed");
     return true;
   },
 
@@ -527,45 +917,108 @@ export const deliveryService = {
       throw new Error(error.message);
     }
 
-    await supabase
-      .from("delivery_dispatches" as any)
-      .update({ status: "disputed" })
-      .eq("id", dispatchId);
-
+    await this.updateDispatchStatus(dispatchId, "disputed", reason);
     return true;
   },
 
   /**
    * Fetch Shop Dispatches with Cash Transfer details
    */
-  async getShopDispatches(shopId: string): Promise<DeliveryDispatch[]> {
-    const { data, error } = await supabase
-      .from("delivery_dispatches" as any)
-      .select("*, company:delivery_companies(*), driver:delivery_drivers(*), cash_transfer:delivery_cash_transfers(*)")
-      .eq("shop_id", shopId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching shop dispatches:", error);
-      return [];
-    }
-    return ((data || []) as unknown) as DeliveryDispatch[];
+  /** Toutes les courses d'une boutique, réduites à ce qu'il faut pour marquer les commandes et compter par statut. */
+  async getShopDispatchSummaries(shopId: string): Promise<ShopDispatchSummary[]> {
+    return readAll<ShopDispatchSummary>((from, to) =>
+      supabase
+        .from("delivery_dispatches" as never)
+        .select("id, order_id, status, company:delivery_companies(company_name)")
+        .eq("shop_id", shopId)
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(from, to));
   },
 
-  /**
-   * Fetch Delivery Company Dispatches
-   */
-  async getCompanyDispatches(companyId: string): Promise<DeliveryDispatch[]> {
-    const { data, error } = await supabase
-      .from("delivery_dispatches" as any)
-      .select("*, company:delivery_companies(*), driver:delivery_drivers(*), cash_transfer:delivery_cash_transfers(*)")
-      .eq("company_id", companyId)
-      .order("created_at", { ascending: false });
+  /** Une page du suivi d'une boutique ; `statuses` vide : tous les statuts. */
+  async getShopDispatchesPage({ shopId, statuses, page, pageSize }: {
+    shopId: string;
+    statuses: string[];
+    page: number;
+    pageSize: number;
+  }): Promise<PageResult<DeliveryDispatch>> {
+    return readPage<DeliveryDispatch>(page, pageSize, (from, to) => {
+      let query = supabase
+        .from("delivery_dispatches" as never)
+        .select("*, company:delivery_companies(company_name), driver:delivery_drivers(full_name)", { count: "exact" })
+        .eq("shop_id", shopId);
+      if (statuses.length > 0) query = query.in("status", statuses);
+      return query
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(from, to);
+    });
+  },
 
+  /** Performances individuelles des livreurs de la structure (§9). */
+  async getDriverStats(companyId: string): Promise<DeliveryDriverStats[]> {
+    const { data, error } = await supabase.rpc("delivery_company_driver_stats" as never, { _company_id: companyId } as never);
     if (error) {
-      console.error("Error fetching company dispatches:", error);
+      console.error("Error fetching driver stats:", error);
       return [];
     }
-    return ((data || []) as unknown) as DeliveryDispatch[];
+    return (data ?? []) as unknown as DeliveryDriverStats[];
+  },
+
+  /** Contrôle des opérations par l administration Ecomfy (§11.2). Le serveur refuse tout compte non administrateur. */
+  async getAdminOperations(days = 30): Promise<DeliveryAdminOperations> {
+    const { data, error } = await supabase.rpc("delivery_admin_operations" as never, { _days: days } as never);
+    if (error) throw new Error(error.message);
+    return data as unknown as DeliveryAdminOperations;
+  },
+
+  /** Boutiques ayant transmis au moins une commande à la structure (filtre « commerçant » du suivi). */
+  async getCompanyDispatchShops(companyId: string): Promise<{ shop_id: string; business_name: string }[]> {
+    const { data, error } = await supabase.rpc("delivery_company_dispatch_shops" as never, { _company_id: companyId } as never);
+    if (error) {
+      console.error("Error fetching dispatch shops:", error);
+      return [];
+    }
+    return (data ?? []) as unknown as { shop_id: string; business_name: string }[];
+  },
+
+  /** Une page du suivi d'une structure ; un filtre absent ne restreint rien (`driverId` null : sans livreur). */
+  async getCompanyDispatchesPage({ companyId, status, shopId, driverId, since, search, page, pageSize }: {
+    companyId: string;
+    status?: string;
+    shopId?: string;
+    driverId?: string | null;
+    since?: string | null;
+    search: string;
+    page: number;
+    pageSize: number;
+  }): Promise<PageResult<DeliveryDispatch>> {
+    return readPage<DeliveryDispatch>(page, pageSize, (from, to) => {
+      let query = supabase
+        .from("delivery_dispatches" as never)
+        .select("*, company:delivery_companies(*), driver:delivery_drivers(*), cash_transfer:delivery_cash_transfers(*)", { count: "exact" })
+        .eq("company_id", companyId);
+      if (status) query = query.eq("status", status);
+      if (shopId) query = query.eq("shop_id", shopId);
+      if (driverId === null) query = query.is("assigned_driver_id", null);
+      else if (driverId) query = query.eq("assigned_driver_id", driverId);
+      // La date retenue est celle de la transmission, à défaut celle de création.
+      if (since) query = query.or(`transmitted_at.gte."${since}",and(transmitted_at.is.null,created_at.gte."${since}")`);
+      const matches = searchFilter(["recipient_name", "recipient_phone", "city", "delivery_address"], search);
+      if (matches) query = query.or(matches);
+      return query
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(from, to);
+    });
+  },
+
+  /** Totaux par statut et activité des derniers jours, comptés par la base dans le fuseau du navigateur. */
+  async getCompanyOverview(companyId: string, days = 30): Promise<DeliveryCompanyOverview> {
+    const { data, error } = await supabase.rpc("delivery_company_overview" as never, {
+      _company_id: companyId,
+      _days: days,
+      _timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    } as never);
+    if (error) throw new Error(error.message);
+    return data as unknown as DeliveryCompanyOverview;
   }
 };

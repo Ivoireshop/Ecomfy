@@ -22,6 +22,7 @@ import { DeliveryNotificationBell } from "@/components/delivery/DeliveryNotifica
 import { DeliveryDriversPanel } from "@/components/delivery/DeliveryDriversPanel";
 import { DeliveryAuditTimeline } from "@/components/delivery/DeliveryAuditTimeline";
 import { DeliveryApplicationProgress } from "@/components/delivery/DeliveryApplicationProgress";
+import { DeliveryVisitCard } from "@/components/delivery/DeliveryVisitCard";
 
 export default function DeliveryStatusPage() {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ export default function DeliveryStatusPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center [color-scheme:dark]">
         <div className="flex flex-col items-center gap-3">
           <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin" />
           <p className="text-slate-400 text-sm">Vérification de votre dossier de candidature...</p>
@@ -57,7 +58,7 @@ export default function DeliveryStatusPage() {
 
   if (!company) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 [color-scheme:dark]">
         <Card className="max-w-md w-full bg-slate-900 border-slate-800 text-center">
           <CardHeader>
             <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center mx-auto mb-2 text-slate-400">
@@ -88,7 +89,7 @@ export default function DeliveryStatusPage() {
   const isSuspended = company.verification_status === "suspended";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 py-12 px-4 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-12 px-4 sm:px-6 lg:px-8 font-sans [color-scheme:dark]">
       <div className="max-w-2xl mx-auto space-y-6">
 
         {/* Header */}
@@ -249,6 +250,7 @@ export default function DeliveryStatusPage() {
         </Card>
 
         <DeliveryApplicationProgress company={company} />
+        <DeliveryVisitCard companyId={company.id} />
         <DeliveryDriversPanel company={company} onChanged={fetchStatus} />
         <DeliveryAuditTimeline companyId={company.id} />
       </div>

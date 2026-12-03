@@ -85,7 +85,7 @@ export function GlobalAdminSeoDashboard() {
           <p className="text-xs text-slate-400 mt-0.5">Surveillance globale du référencement naturel de toutes les boutiques Ecomfy.</p>
         </div>
 
-        <Button onClick={loadPlatformStats} size="sm" variant="outline" className="border-slate-800 text-xs text-slate-300 rounded-xl gap-2">
+        <Button onClick={loadPlatformStats} size="sm" variant="outline" className="border-slate-800 text-xs text-slate-300 rounded-xl gap-2 bg-slate-900 hover:bg-slate-800 hover:text-white">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Actualiser</span>
         </Button>

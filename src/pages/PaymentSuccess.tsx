@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, CheckCircle, ExternalLink } from "lucide-react";
+import { useAuthReady } from "@/hooks/useAuthReady";
 
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams();
@@ -12,6 +13,8 @@ export default function PaymentSuccess() {
   const [loading, setLoading] = useState(true);
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
   const [courseName, setCourseName] = useState<string>("");
+  const [isFree, setIsFree] = useState(false);
+  const { user, isReady } = useAuthReady();
   const enrollmentId = searchParams.get("enrollment_id");
   const paymentRef = searchParams.get("ref");
   const shopId = searchParams.get("shop_id");
@@ -70,13 +73,14 @@ export default function PaymentSuccess() {
 
       const { data: course, error: courseError } = await supabase
         .from("courses")
-        .select("title, whatsapp_group_link")
+        .select("title, whatsapp_group_link, price")
         .eq("id", targetCourseId)
         .single();
 
       if (courseError) throw courseError;
 
       setCourseName(course.title);
+      setIsFree(Number(course.price) <= 0);
       setWhatsappLink(course.whatsapp_group_link);
     } catch (error) {
       console.error("Error loading details:", error);
@@ -86,7 +90,7 @@ export default function PaymentSuccess() {
     }
   };
 
-  if (loading) {
+  if (loading || !isReady) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -102,24 +106,32 @@ export default function PaymentSuccess() {
             <CheckCircle className="h-10 w-10 text-green-600" />
           </div>
           <CardTitle className="text-3xl">
-            {enrollmentId ? "Inscription enregistrée !" : "Paiement confirmé avec succès !"}
+            {enrollmentId ? "Inscription enregistrée !" : "Paiement confirmé avec succès !"}
           </CardTitle>
           <p className="text-muted-foreground mt-2">
             {courseName
-              ? `Merci pour votre inscription à "${courseName}". Votre paiement sera validé sous 24h.`
+              ? `Merci pour votre inscription à "${courseName}". ${isFree ? "Le formateur doit la valider." : "Votre paiement sera validé sous 24h."}`
               : "Merci, votre paiement a été traité."}
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="bg-muted/50 p-6 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Étapes suivantes :</h3>
-            <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-              <li>Votre paiement est vérifié par le formateur (sous 24h)</li>
-              <li>Une fois validé, un compte utilisateur est créé automatiquement avec votre email</li>
-              <li>Vous recevrez vos identifiants par email pour accéder à votre espace étudiant</li>
-              <li>Rejoignez le groupe WhatsApp d'accompagnement ci-dessous</li>
-            </ol>
-          </div>
+          {enrollmentId && (
+            <div className="bg-muted/50 p-6 rounded-lg space-y-4">
+              <h3 className="font-semibold text-lg">Étapes suivantes :</h3>
+              <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
+                <li>{isFree ? "Le formateur valide votre inscription" : "Votre paiement est vérifié par le formateur (sous 24h)"}</li>
+                {user ? (
+                  <li>Une fois la validation faite, la formation apparaît dans l'espace étudiant du compte lié à votre email</li>
+                ) : (
+                  <>
+                    <li>Après validation, un compte utilisateur est créé automatiquement avec votre email</li>
+                    <li>Vous recevrez vos identifiants par email pour accéder à votre espace étudiant</li>
+                  </>
+                )}
+                {whatsappLink && <li>Rejoignez le groupe WhatsApp d'accompagnement ci-dessous</li>}
+              </ol>
+            </div>
+          )}
 
           {whatsappLink && (
             <div className="border-2 border-green-500 rounded-lg p-6 space-y-4 bg-green-50">
@@ -160,16 +172,16 @@ export default function PaymentSuccess() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button
               variant="outline"
-              className="flex-1"
-              onClick={() => navigate("/auth?mode=login")}
+              className="sm:flex-1"
+              onClick={() => navigate(!user ? "/auth?mode=login" : enrollmentId ? "/student" : "/dashboard")}
             >
-              Se connecter
+              {!user ? "Se connecter" : enrollmentId ? "Mon espace étudiant" : "Tableau de bord"}
             </Button>
             <Button
-              className="flex-1"
+              className="sm:flex-1"
               onClick={() => navigate("/")}
             >
               Retour à l'accueil

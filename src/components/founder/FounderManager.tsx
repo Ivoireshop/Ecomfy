@@ -195,7 +195,7 @@ export const FounderManager = () => {
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-2xl p-6 relative overflow-hidden">
+      <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 rounded-2xl p-6 relative overflow-hidden">
         <div className="absolute right-4 top-4 opacity-10 pointer-events-none">
           <Crown className="w-32 h-32 text-amber-500" />
         </div>
@@ -309,8 +309,8 @@ export const FounderManager = () => {
                         : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div
                           className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-lg text-white shadow-sm shrink-0 ${
                             isMain
@@ -320,11 +320,11 @@ export const FounderManager = () => {
                         >
                           {(member.full_name || member.email || "U").charAt(0).toUpperCase()}
                         </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug break-all">
                             {member.full_name || member.email}
                           </h4>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{member.email}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 break-all">{member.email}</p>
                         </div>
                       </div>
                       {getRoleBadge(member)}

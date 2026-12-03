@@ -121,8 +121,8 @@ export const PromptComposer = ({
   };
 
   const placeholder = mode === "image"
-    ? "Tapez / pour les commandes créatives (/UGCmodel, /FacebookAds...) ou décrivez votre besoin... (Entrée pour lancer)"
-    : "Tapez / pour les commandes vidéo ou décrivez la séquence à animer... (Entrée pour lancer)";
+    ? "Décrivez votre visuel, ou tapez / pour les commandes"
+    : "Décrivez la séquence à animer, ou tapez /";
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col items-center bg-card/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-border/80 p-3.5 transition-all relative">
@@ -180,18 +180,18 @@ export const PromptComposer = ({
           </div>
         )}
 
-        <div className="relative w-full flex items-end bg-muted/40 hover:bg-muted/60 focus-within:bg-background rounded-2xl border border-border/60 focus-within:border-[#0E7C66] focus-within:ring-2 focus-within:ring-[#0E7C66]/20 transition-all">
+        <div className="relative flex min-w-0 w-full flex-col lg:flex-row lg:items-end bg-muted/40 hover:bg-muted/60 focus-within:bg-background rounded-2xl border border-border/60 focus-within:border-[#0E7C66] focus-within:ring-2 focus-within:ring-[#0E7C66]/20 transition-all">
           <Textarea
             ref={textareaRef}
             value={prompt}
             onChange={handleTextareaChange}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className="min-h-[56px] w-full resize-none bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 px-4 py-3.5 text-sm sm:text-base font-normal text-foreground placeholder:text-muted-foreground/70 custom-scrollbar"
+            className="min-h-[72px] lg:min-h-[56px] w-full resize-none bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 px-4 py-3.5 text-sm sm:text-base font-normal text-foreground placeholder:text-muted-foreground/70 custom-scrollbar"
             disabled={isGenerating}
           />
 
-          <div className="flex items-center gap-1.5 pr-2.5 pb-2.5 shrink-0">
+          <div className="flex items-center justify-end gap-1.5 pr-2.5 pb-2.5 shrink-0">
             {/* Quick Slash Commands Trigger Button */}
             <Button
               type="button"

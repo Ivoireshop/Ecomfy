@@ -194,13 +194,13 @@ export const RevenueAuditModal: React.FC<RevenueAuditModalProps> = ({
       <DialogContent className="max-w-5xl max-h-[90vh] bg-slate-950 text-white border-slate-800 rounded-3xl p-6 overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
         <DialogHeader className="space-y-2 pb-4 border-b border-slate-800">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:pr-6">
+            <div className="flex items-center space-x-3 pr-6 sm:pr-0">
+              <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex shrink-0 items-center justify-center font-bold">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-space font-extrabold text-white flex items-center gap-2">
+                <DialogTitle className="text-base sm:text-xl font-space font-extrabold text-white flex items-center gap-2">
                   Audit Financier & Transparence Ecomfy
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
@@ -214,7 +214,7 @@ export const RevenueAuditModal: React.FC<RevenueAuditModalProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={onRefresh}
-                className="rounded-full border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs gap-2"
+                className="self-center rounded-full border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs gap-2"
               >
                 <RefreshCw className="h-3.5 w-3.5 text-emerald-400" />
                 Actualiser

@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { ecomfyPayApi } from "@/lib/ecomfyPay";
@@ -34,8 +30,6 @@ import {
   Settings as SettingsIcon,
   RefreshCw,
   Store,
-  FlaskConical,
-  Zap,
   Code2,
 } from "lucide-react";
 
@@ -47,13 +41,12 @@ export default function EcomfyPay() {
   const [kyc, setKyc] = useState<MerchantKyc | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [payments, setPayments] = useState<EcomfyPayment[]>([]);
-  const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
-  const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
   const [paymentLinks, setPaymentLinks] = useState<PaymentLink[]>([]);
+  // Augmente à chaque rechargement : les listes paginées des onglets se relisent avec le reste.
+  const [dataVersion, setDataVersion] = useState(0);
   const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
   const [selectedShopId, setSelectedShopId] = useState<string | undefined>();
   const [withdrawalModalOpen, setWithdrawalModalOpen] = useState(false);
-  const [isSandbox, setIsSandbox] = useState(false);
 
   const navigate = useNavigate();
 
@@ -84,22 +77,19 @@ export default function EcomfyPay() {
         if (!selectedShopId) setSelectedShopId(formatted[0].id);
       }
 
-      const [kycRes, walletRes, paymentsRes, ledgerRes, withdrawalsRes, linksRes] =
+      const [kycRes, walletRes, paymentsRes, linksRes] =
         await Promise.all([
           ecomfyPayApi.getKycStatus(),
           ecomfyPayApi.getWallet(),
-          ecomfyPayApi.getPayments(),
-          ecomfyPayApi.getLedger(),
-          ecomfyPayApi.getWithdrawals(),
+          ecomfyPayApi.getRecentPayments(),
           ecomfyPayApi.getPaymentLinks(selectedShopId),
         ]);
 
       setKyc(kycRes);
       setWallet(walletRes);
       setPayments(paymentsRes);
-      setLedger(ledgerRes);
-      setWithdrawals(withdrawalsRes);
       setPaymentLinks(linksRes);
+      setDataVersion((v) => v + 1);
     } catch (err) {
       console.error("[EcomfyPay] Failed to load data", err);
     } finally {
@@ -118,13 +108,12 @@ export default function EcomfyPay() {
   return (
     <div className="min-h-screen flex flex-col w-full bg-slate-50 text-slate-900 font-inter pb-20 md:pb-8">
       <Helmet>
-        <title>Ecomfy Pay (BETA) — Infrastructure de Paiement &amp; Wallet Marchand</title>
+        <title>Ecomfy Pay — Infrastructure de Paiement &amp; Wallet Marchand</title>
       </Helmet>
 
-      {/* Header Bar avec Mode Sandbox / Live & Badge BETA */}
-      <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+      {/* Header Bar */}
+      <header className="bg-white border-b border-slate-200/80 env-sticky sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <SidebarTrigger />
           <div className="p-2 bg-[#0E7C66] text-white rounded-xl shadow-sm shrink-0">
             <CreditCard className="w-5 h-5" />
           </div>
@@ -133,9 +122,6 @@ export default function EcomfyPay() {
               <h1 className="font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">
                 Ecomfy Pay
               </h1>
-              <Badge className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-md border-0 uppercase tracking-wider">
-                BETA
-              </Badge>
             </div>
             <p className="text-xs text-slate-500 truncate hidden sm:block">
               Infrastructure de paiement centralisée &amp; Portefeuille marchands
@@ -144,23 +130,6 @@ export default function EcomfyPay() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Commutateur Mode Sandbox vs Production */}
-          <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
-            {isSandbox ? (
-              <FlaskConical className="w-3.5 h-3.5 text-amber-600" />
-            ) : (
-              <Zap className="w-3.5 h-3.5 text-emerald-600" />
-            )}
-            <span className={isSandbox ? "text-amber-800 font-bold" : "text-emerald-800 font-bold"}>
-              {isSandbox ? "Sandbox (Test)" : "Production (Live)"}
-            </span>
-            <Switch
-              checked={isSandbox}
-              onCheckedChange={setIsSandbox}
-              className="data-[state=checked]:bg-amber-500 data-[state=unchecked]:bg-emerald-600"
-            />
-          </div>
-
           {shops.length > 0 && (
             <div className="hidden lg:flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
               <Store className="w-3.5 h-3.5 text-[#0E7C66]" />
@@ -180,18 +149,10 @@ export default function EcomfyPay() {
         </div>
       </header>
 
-      {/* Mode Sandbox Notice */}
-      {isSandbox && (
-        <div className="bg-amber-500 text-white text-center py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2">
-          <FlaskConical className="w-3.5 h-3.5" />
-          <span>Mode Test (Sandbox) Actif — Les transactions générées utiliseront des paiements de démonstration sans débit réel.</span>
-        </div>
-      )}
-
       {/* Main Dashboard Workspace */}
       <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="bg-white border border-slate-200/80 p-1.5 rounded-2xl flex items-center justify-start overflow-x-auto w-full mb-6 shadow-sm gap-1">
+          <TabsList className="bg-white border border-slate-200/80 p-1.5 rounded-2xl flex flex-wrap h-auto items-center justify-start w-full mb-6 shadow-sm gap-1">
             <TabsTrigger
               value="overview"
               className="rounded-xl px-4 py-2 text-xs font-bold data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white text-slate-600 shrink-0 gap-1.5 transition-all"
@@ -262,7 +223,7 @@ export default function EcomfyPay() {
 
           <TabsContent value="payments">
             <PaymentsTab
-              payments={payments}
+              refreshKey={dataVersion}
               onRefresh={loadData}
               formatPrice={formatPrice}
             />
@@ -281,8 +242,7 @@ export default function EcomfyPay() {
           <TabsContent value="wallet">
             <WalletTab
               wallet={wallet}
-              ledger={ledger}
-              withdrawals={withdrawals}
+              refreshKey={dataVersion}
               onOpenWithdrawal={() => setWithdrawalModalOpen(true)}
               formatPrice={formatPrice}
             />
@@ -320,7 +280,6 @@ export default function EcomfyPay() {
         formatPrice={formatPrice}
       />
 
-      <MobileBottomNav />
     </div>
   );
 }

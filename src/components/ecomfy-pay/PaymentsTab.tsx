@@ -5,34 +5,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Search, CreditCard, ArrowDownRight, RefreshCw, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { PaymentMethodLogo } from "./PaymentMethodLogo";
+import { ListPagination } from "@/components/ListPagination";
+import { usePagedList } from "@/hooks/usePagedList";
+import { ecomfyPayApi } from "@/lib/ecomfyPay";
+import { paymentMethodLabel, paymentStatusLabel } from "@/lib/ecomfyPayLabels";
 
 interface PaymentsTabProps {
-  payments: EcomfyPayment[];
+  refreshKey: number;
   onRefresh: () => void;
   formatPrice: (amount: number) => string;
 }
 
 export const PaymentsTab: React.FC<PaymentsTabProps> = ({
-  payments,
+  refreshKey,
   onRefresh,
   formatPrice,
 }) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
-  const filtered = payments.filter((p) => {
-    const matchesSearch =
-      p.internal_reference.toLowerCase().includes(search.toLowerCase()) ||
-      (p.customer_name && p.customer_name.toLowerCase().includes(search.toLowerCase())) ||
-      (p.customer_phone && p.customer_phone.includes(search));
-    const matchesStatus = statusFilter === "ALL" || p.status === statusFilter;
-    return matchesSearch && matchesStatus;
+  const list = usePagedList<EcomfyPayment>({
+    search,
+    filterKey: statusFilter,
+    refreshKey,
+    fetchPage: (args) => ecomfyPayApi.getPaymentsPage({ ...args, status: statusFilter }),
   });
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
@@ -42,7 +44,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
           {["ALL", "SUCCEEDED", "PENDING", "FAILED"].map((st) => (
             <Button
               key={st}
@@ -70,7 +72,14 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
       </div>
 
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-        {filtered.length === 0 ? (
+        {list.loading ? (
+          <p className="text-center py-12 text-xs text-slate-500">Chargement des paiements…</p>
+        ) : list.error ? (
+          <div role="alert" className="text-center py-12 px-4 space-y-3">
+            <p className="text-sm font-semibold text-rose-700">Impossible de charger les paiements.</p>
+            <Button size="sm" variant="outline" onClick={list.reload}>Réessayer</Button>
+          </div>
+        ) : list.rows.length === 0 ? (
           <div className="text-center py-12 px-4">
             <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <p className="font-semibold text-slate-700 text-sm">Aucun paiement trouvé</p>
@@ -93,47 +102,38 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filtered.map((p) => (
+                {list.rows.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-900">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
                       {p.internal_reference}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">
                         {p.customer_name || "Client anonyme"}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-400 whitespace-nowrap">
                         {p.customer_phone || p.customer_email || "—"}
                       </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
                         <PaymentMethodLogo id={p.payment_method_code || p.payment_method} size={28} />
-                        <span className="capitalize font-semibold text-slate-800">
-                          {p.payment_method.replace("_", " ")}
+                        <span className="font-semibold text-slate-800 whitespace-nowrap">
+                          {paymentMethodLabel(p.payment_method)}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-900">
+                    <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
                       {formatPrice(p.amount)} FCFA
                     </td>
-                    <td className="py-3 px-4 font-bold text-emerald-700">
+                    <td className="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap">
                       +{formatPrice(p.net_merchant_amount)} FCFA
                     </td>
                     <td className="py-3 px-4">
-                      {p.status === "SUCCEEDED" ? (
-                        <Badge className="bg-emerald-100 text-emerald-800 border-0 gap-1 text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" /> Réussi
-                        </Badge>
-                      ) : p.status === "PENDING" ? (
-                        <Badge className="bg-amber-100 text-amber-800 border-0 gap-1 text-[10px]">
-                          <Clock className="w-3 h-3" /> En attente
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-rose-100 text-rose-800 border-0 gap-1 text-[10px]">
-                          <XCircle className="w-3 h-3" /> Échoué
-                        </Badge>
-                      )}
+                      <Badge className={`${paymentStatusLabel(p.status).className} border-0 gap-1 text-[10px] whitespace-nowrap`}>
+                        {p.status === "SUCCEEDED" ? <CheckCircle2 className="w-3 h-3" /> : p.status === "FAILED" ? <XCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                        {paymentStatusLabel(p.status).label}
+                      </Badge>
                     </td>
                     <td className="py-3 px-4 text-slate-400 text-xs whitespace-nowrap">
                       {new Date(p.created_at).toLocaleString("fr-FR")}
@@ -145,6 +145,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
           </div>
         )}
       </div>
+
+      <ListPagination page={list.page} pageSize={list.pageSize} total={list.total} onPageChange={list.setPage} disabled={list.loading} />
     </div>
   );
 };

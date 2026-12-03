@@ -1187,7 +1187,7 @@ export function ProductEditor({
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="font-bold text-sm md:text-lg truncate">
+              <h1 className="font-bold text-xs sm:text-sm md:text-lg truncate">
                 {isEditing ? "Modifier le produit" : "Créer un produit"}
               </h1>
               {isEditing && (
@@ -1221,7 +1221,7 @@ export function ProductEditor({
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              <span>{saving || localSaving ? "…" : isEditing ? "Tout enregistrer" : "Ajouter"}</span>
+              <span>{saving || localSaving ? "…" : isEditing ? <><span className="hidden sm:inline">Tout enregistrer</span><span className="sm:hidden">Enregistrer</span></> : "Ajouter"}</span>
             </Button>
           </div>
         </div>
@@ -1848,7 +1848,7 @@ export function ProductEditor({
                 ))}
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   type="button" variant="outline" size="sm" className="flex-1 gap-1.5 font-bold"
                   onClick={() => setProduct({
@@ -1892,7 +1892,7 @@ export function ProductEditor({
               <div className="space-y-2">
                 {(product.bundle_offers || []).map((offer, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 items-end p-2 rounded-lg border bg-muted/20">
-                    <div className="col-span-3 space-y-1">
+                    <div className="col-span-4 space-y-1 sm:col-span-3">
                       <Label className="text-xs">Quantité</Label>
                       <Input
                         type="number" min={1} value={offer.quantity || ""}
@@ -1904,7 +1904,7 @@ export function ProductEditor({
                         className="h-9"
                       />
                     </div>
-                    <div className="col-span-4 space-y-1">
+                    <div className="col-span-6 space-y-1 sm:col-span-4">
                       <Label className="text-xs">Prix total (FCFA)</Label>
                       <Input
                         type="number" min={0} value={offer.price || ""}
@@ -1916,7 +1916,7 @@ export function ProductEditor({
                         className="h-9"
                       />
                     </div>
-                    <div className="col-span-4 space-y-1">
+                    <div className="col-span-12 order-last space-y-1 sm:col-span-4 sm:order-none">
                       <Label className="text-xs">Libellé (optionnel)</Label>
                       <Input
                         value={offer.label || ""}
@@ -1929,7 +1929,7 @@ export function ProductEditor({
                         className="h-9"
                       />
                     </div>
-                    <div className="col-span-1 flex justify-end">
+                    <div className="col-span-2 flex justify-end sm:col-span-1">
                       <Button
                         type="button" variant="ghost" size="icon" className="h-9 w-9"
                         onClick={() => {

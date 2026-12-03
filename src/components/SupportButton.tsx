@@ -18,7 +18,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function SupportButton() {
   // Sur ConnectUs (mobile), la bulle ne doit pas recouvrir la barre de navigation du bas.
-  const onConnectUs = useLocation().pathname.startsWith("/connectus");
+  const { pathname } = useLocation();
+  // Dans la Communauté, la bulle remonte pour laisser libre le bouton d'envoi du message.
+  const position = pathname.startsWith("/community")
+    ? "bottom-36 md:bottom-28"
+    : pathname.startsWith("/connectus")
+      ? "bottom-24 md:bottom-6"
+      : pathname.startsWith("/studio")
+        // La zone de saisie du Studio est épinglée en bas.
+        ? "bottom-64 md:bottom-36 xl:bottom-6"
+        : "bottom-20 md:bottom-6";
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -86,7 +95,7 @@ export function SupportButton() {
       <DialogTrigger asChild>
         <Button
           size="lg"
-          className={`fixed right-6 h-14 w-14 rounded-full shadow-lg hover:shadow-xl z-50 p-0 ${onConnectUs ? "bottom-24 md:bottom-6" : "bottom-6"}`}
+          className={`fixed right-6 h-14 w-14 rounded-full shadow-lg ring-1 ring-white/30 hover:shadow-xl z-50 p-0 ${position}`}
         >
           <MessageCircle className="h-6 w-6" />
           <span className="sr-only">Support client</span>
