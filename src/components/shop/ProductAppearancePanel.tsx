@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MutableRefObject } from "react";
 import { Loader2, Save, Palette, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   fetchProductThemeSettings,
-  upsertProductThemeSettings,
+  saveProductAppearance,
   resetProductThemeSettings,
   ensureReadableTextColor,
   isValidHex,
@@ -24,6 +24,8 @@ interface Props {
   shopId: string;
   shopSlug?: string;
   productSlug?: string;
+  /** Modifications pas encore enregistrées : conservées si la section est repliée, enregistrées par « Tout enregistrer ». */
+  draftRef: MutableRefObject<ProductThemeSettings | null>;
 }
 
 function emptySettings(productId: string, shopId: string): ProductThemeSettings {
@@ -56,7 +58,7 @@ const COLOR_FIELDS: { key: keyof ProductThemeSettings; label: string }[] = [
   { key: "badge_color", label: "Badges promo & Stock" },
 ];
 
-export function ProductAppearancePanel({ productId, shopId, shopSlug, productSlug }: Props) {
+export function ProductAppearancePanel({ productId, shopId, shopSlug, productSlug, draftRef }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<ProductThemeSettings | null>(null);
@@ -66,13 +68,24 @@ export function ProductAppearancePanel({ productId, shopId, shopSlug, productSlu
     (async () => {
       setLoading(true);
       const s = await fetchProductThemeSettings(productId);
-      setSettings(s || emptySettings(productId, shopId));
+      const draft = draftRef.current?.product_id === productId ? draftRef.current : null;
+      setSettings(draft || s || emptySettings(productId, shopId));
       setLoading(false);
     })();
   }, [productId, shopId]);
 
   const update = (patch: Partial<ProductThemeSettings>) =>
-    setSettings((prev) => (prev ? { ...prev, ...patch } : prev));
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      draftRef.current = next;
+      return next;
+    });
+
+  const applyTheme = (next: ProductThemeSettings) => {
+    draftRef.current = next;
+    setSettings(next);
+  };
 
   const onColorChange = (key: keyof ProductThemeSettings, value: string) => {
     if (!isValidHex(value)) {
@@ -93,16 +106,22 @@ export function ProductAppearancePanel({ productId, shopId, shopSlug, productSlu
   const save = async () => {
     if (!settings) return;
     setSaving(true);
-    const { success, error } = await upsertProductThemeSettings(settings);
+    const { success, error } = await saveProductAppearance(settings);
     setSaving(false);
+    if (success && draftRef.current === settings) draftRef.current = null;
     if (success) toast.success("Apparence enregistrée");
     else toast.error(error || "Échec de l'enregistrement");
   };
 
   const reset = async () => {
     if (!confirm("Revenir au design par défaut ? Le contenu de la fiche est conservé.")) return;
-    await resetProductThemeSettings(productId);
-    setSettings(emptySettings(productId, shopId));
+    const { success, error } = await resetProductThemeSettings(productId);
+    if (!success) {
+      toast.error(error || "Échec de la réinitialisation");
+      return;
+    }
+    draftRef.current = null;
+    setSettings((prev) => ({ ...emptySettings(productId, shopId), custom_css_settings: prev?.custom_css_settings }));
     toast.success("Thème réinitialisé");
   };
 
@@ -132,7 +151,7 @@ export function ProductAppearancePanel({ productId, shopId, shopSlug, productSlu
             productId={productId}
             shopId={shopId}
             settings={settings}
-            onApply={(next) => setSettings(next)}
+            onApply={applyTheme}
             onReset={reset}
           />
         </TabsContent>

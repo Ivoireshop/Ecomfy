@@ -14,7 +14,7 @@ import { ProductWizard } from "./ProductWizard";
 import { ProductAppearancePanel } from "./ProductAppearancePanel";
 import { ProductAudioManager } from "./ProductAudioManager";
 import { ProductShortVideosManager } from "./ProductShortVideosManager";
-import { ProductVideo, fetchProductVideos, fetchProductVideoData, saveProductVideos, fetchProductThemeSettings, upsertProductThemeSettings } from "@/lib/productAppearance";
+import { ProductVideo, fetchProductVideos, fetchProductVideoData, saveProductVideos, fetchProductThemeSettings, upsertProductThemeSettings, saveProductAppearance, type ProductThemeSettings } from "@/lib/productAppearance";
 import { Palette as PaletteIcon, Mic, FileDown } from "lucide-react";
 import { DigitalFilesManager } from "./DigitalFilesManager";
 import { supabase } from "@/integrations/supabase/client";
@@ -1083,6 +1083,8 @@ export function ProductEditor({
     }
   }, [onUploadImage, toast, addPendingImage]);
 
+  const appearanceDraftRef = useRef<ProductThemeSettings | null>(null);
+
   const handleSaveClick = async () => {
     if (localSaving || saving || validatingImages) return;
     setLocalSaving(true);
@@ -1093,6 +1095,13 @@ export function ProductEditor({
         autoSaveTimer.current = null;
       }
       const result = await onSave(product, pendingFiles);
+      // « Tout enregistrer » inclut le thème et les couleurs choisis, sans passer par « Enregistrer l'apparence ».
+      const appearance = appearanceDraftRef.current;
+      if (result !== false && appearance && appearance.product_id === productId) {
+        const saved = await saveProductAppearance(appearance);
+        if (!saved.success) toast({ title: "Apparence non enregistrée", description: saved.error || "Réessayez.", variant: "destructive" });
+        else if (appearanceDraftRef.current === appearance) appearanceDraftRef.current = null;
+      }
       if (result !== false) {
         // Fiche enregistrée en entier : l'enregistrement automatique n'a plus rien à rattraper.
         lastSavedSnapshot.current = snapshotOf(product);
@@ -1503,6 +1512,7 @@ export function ProductEditor({
                   shopId={shop.id}
                   shopSlug={shopSlug}
                   productSlug={savedProductSlug || product.slug || undefined}
+                  draftRef={appearanceDraftRef}
                 />
               </CollapsibleSection>
             </>

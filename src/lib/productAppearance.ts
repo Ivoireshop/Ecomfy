@@ -267,8 +267,47 @@ export async function saveProductVideos(
   }
 }
 
-export async function resetProductThemeSettings(productId: string) {
-  await supabase.from("product_theme_settings" as any).delete().eq("product_id", productId);
+// La même ligne porte aussi les vidéos courtes, le texte du bouton, l'option de stock, etc. : l'apparence
+// n'écrit et ne remet à zéro que ses propres colonnes.
+const APPEARANCE_FIELDS = [
+  "theme_slug", "background_color", "section_bg_color", "card_bg_color", "text_color", "title_color",
+  "button_color", "button_text_color", "border_color", "badge_color", "background_mode",
+  "gradient_from", "gradient_to", "background_image_url",
+] as const;
+
+export async function saveProductAppearance(
+  settings: ProductThemeSettings
+): Promise<{ success: boolean; error?: string }> {
+  // Relecture juste avant d'écrire : le panneau peut dater d'avant l'ajout d'une vidéo. En cas d'échec de lecture,
+  // on n'écrit rien plutôt que d'écraser les réglages existants.
+  const { data, error } = await supabase
+    .from("product_theme_settings" as any)
+    .select("custom_css_settings")
+    .eq("product_id", settings.product_id)
+    .maybeSingle();
+  if (error) return { success: false, error: error.message };
+  const custom: Record<string, any> = { ...((data as any)?.custom_css_settings || {}) };
+  const reviews = settings.custom_css_settings?.reviews_section_enabled;
+  if (reviews !== undefined) custom.reviews_section_enabled = reviews;
+  const payload: Record<string, any> = {
+    product_id: settings.product_id,
+    shop_id: settings.shop_id,
+    custom_css_settings: custom,
+  };
+  for (const key of APPEARANCE_FIELDS) if (settings[key] !== undefined) payload[key] = settings[key];
+  return upsertProductThemeSettings(payload as ProductThemeSettings);
+}
+
+export async function resetProductThemeSettings(productId: string): Promise<{ success: boolean; error?: string }> {
+  const cleared: Record<string, string | null> = {};
+  for (const key of APPEARANCE_FIELDS) cleared[key] = null;
+  cleared.background_mode = "solid";
+  const { error } = await supabase
+    .from("product_theme_settings" as any)
+    .update(cleared as any)
+    .eq("product_id", productId);
+  if (error) return { success: false, error: error.message };
+  return { success: true };
 }
 
 export async function fetchProductAudios(productId: string, publicOnly = false): Promise<ProductAudio[]> {
