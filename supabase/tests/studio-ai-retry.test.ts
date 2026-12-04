@@ -177,6 +177,8 @@ test("moteur d'image partagé : budget total borné, aucune boucle libre sur les
   const eng = src("_shared/openai-image-engine.ts");
   assert.match(eng, /MAX_IMAGE_ATTEMPTS = 1 \+ OPENAI_CONFIG\.MAX_GENERATION_RETRIES/);
   assert.ok(!/for \(const modelCandidate of models\)/.test(eng), "plus de boucle libre sur les modèles");
+  assert.match(eng, /failure\.code === "timeout" \? \{ \.\.\.failure, kind: "fatal" \}/, "un délai dépassé n'est pas rejoué");
+  assert.equal(eng.match(/failure: classifyImageFailure\(/g)?.length, 2, "édition et génération");
   assert.ok(!/await fetch\("https:\/\/api\.openai\.com/.test(eng), "tous les appels OpenAI passent par fetchWithTimeout");
   for (const f of ["generate-ai-image", "generate-ad-visual"]) {
     assert.match(src(`${f}/index.ts`), /generateOpenAiImage\(/, f);

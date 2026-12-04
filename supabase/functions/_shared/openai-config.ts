@@ -4,13 +4,13 @@
  */
 export const OPENAI_CONFIG = {
   // Official State-of-the-Art OpenAI Models
-  IMAGE_MODEL: "gpt-image-1", // Flagship OpenAI Image Engine
-  IMAGE_MODEL_FALLBACK: "gpt-image-2",
+  IMAGE_MODEL: "gpt-image-2", // gpt-image-1 : « model_unavailable » constaté en prod le 04/12/2026
+  IMAGE_MODEL_FALLBACK: "gpt-image-1",
   VISION_MODEL: "gpt-4o",
   TEXT_MODEL: "gpt-4o",
 
   // Generation Settings
-  IMAGE_QUALITY: "high" as const, // High quality mode for commercial product rendering
+  IMAGE_QUALITY: "medium" as const, // « high » dépassait le délai d'un appel (04/12/2026)
   DEFAULT_SIZE: "1024x1024",
   
   // Aspect Ratio to Resolution Mapping
