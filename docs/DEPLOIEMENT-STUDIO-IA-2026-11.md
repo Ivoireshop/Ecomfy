@@ -1,5 +1,7 @@
 # Déploiement — IA (Studio et générateurs) : nouvelle tentative contrôlée, suivi des coûts, quotas (03/11/2026)
 
+> **Mise à jour du 04/12/2026 :** la migration est désormais appliquée en production et un correctif de génération d'images est à déployer. Les mentions « rien en prod » ci-dessous sont historiques. Voir [DEPLOIEMENT-PROD-2026-12-03.md](DEPLOIEMENT-PROD-2026-12-03.md), §6.
+
 **Projet prod :** `yfggrceynzcwklbxhgix` · **Dev :** `xfpbpxncserliskrbaim`. **Branche :** `jeanmarc`. **Ne jamais utiliser `supabase db push`.**
 
 **Attention :** le projet lié du CLI (`supabase/.temp/linked-project.json`) change d'une session à l'autre. Il pointait sur la **prod** à la rédaction de ce guide ; **au 03/11/2026 (contrôle ultérieur) il pointe sur la dev** (`xfpbpxncserliskrbaim`). Ne jamais se fier à `--linked` seul : contrôler le fichier, et passer explicitement `--project-ref <ref>` (fonctions) ou `--remote=<ref>` (requêtes SQL). Les commandes du §4 ci-dessous utilisent `--linked` : les remplacer par `--remote=yfggrceynzcwklbxhgix` pour la prod.

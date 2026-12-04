@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useRef, lazy, Suspense, type CSSPropertie
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 const LazyThemeRenderer = lazy(() => import("@/lib/productThemes/ThemeRenderer"));
+import { isKnownTheme } from "@/lib/productThemes/registry";
 import { thumbUrl, heroImageWidth, HERO_IMAGE_QUALITY } from "@/lib/imageUrl";
 import { isPremiumShop } from "@/lib/premium";
 import { Button } from "@/components/ui/button";
@@ -894,7 +895,9 @@ const ProductView = () => {
   const primaryImage = images.find((img) => img.is_primary)?.image_url || images[0]?.image_url || shop.logo_url || "";
   const customPageStyle = buildProductPageStyle(themeSettings);
 
-  const isCustomTheme = !!themeSettings?.theme_slug && !new URLSearchParams(window.location.search).get("classic");
+  // Un thème sans mise en page dédiée (ex. « direct-conversion ») garde le design par défaut avec ses couleurs :
+  // le moteur de thèmes affichait une page blanche.
+  const isCustomTheme = isKnownTheme(themeSettings?.theme_slug) && !new URLSearchParams(window.location.search).get("classic");
   const isInlineCheckout = shop?.theme_config?.checkout_form_position !== 'modal';
   const checkoutStyles = (() => {
     const base = getCheckoutThemeStyles(shop?.theme_config?.checkout_bg, primaryColor);
@@ -946,8 +949,8 @@ const ProductView = () => {
             </div>
           )}
 
-          {/* Main Checkout Fields - Hide if Custom Theme and Cart is empty (requires variant selection) */}
-          {(!isCustomTheme || cart.length > 0) && (
+          {/* Main Checkout Fields - Hide if Custom Theme and Cart is empty, only when variants must be chosen first */}
+          {(!isCustomTheme || cart.length > 0 || !(Array.isArray(product?.variants) && product.variants.length > 0)) && (
             <>
               {/* Order Summary (Rich) - Hide if hide_order_summary is true in shop settings or product settings */}
               {themeConfig?.hide_order_summary !== true && (product as any)?.hide_order_summary !== true && (
@@ -1487,10 +1490,7 @@ const ProductView = () => {
     </>
   );
 
-  if (
-    themeSettings?.theme_slug &&
-    !new URLSearchParams(window.location.search).get("classic")
-  ) {
+  if (isCustomTheme) {
     // Les thèmes pro n'affichaient ni les avis, ni le formulaire, ni la barre d'avis : aucun client ne pouvait en déposer.
     const themedReviews = deferredReady && showReviewsSection ? (
       <Suspense fallback={null}>
@@ -1526,9 +1526,23 @@ const ProductView = () => {
             reviewsContent={themedReviews}
             fallback={<div className="min-h-screen bg-white" />}
             onCheckout={() => {
-              scrollToCheckout();
+              if (!isProductOrderable(product, themeSettings?.custom_css_settings?.allow_out_of_stock_orders !== false)) {
+                toast({ title: "Rupture de stock", description: "Ce produit n'est plus disponible pour le moment.", variant: "destructive" });
+                return;
+              }
+              // Comme le bouton du design par défaut : sans article au panier, le formulaire d'un thème reste vide.
+              addToCart(product, quantity, true, true);
+              setOrderSuccess(false);
+              // Après le rendu, pour que les champs existent au moment du défilement.
+              setTimeout(scrollToCheckout, 0);
+              // Les images de la description se chargent pendant la descente et repoussent le formulaire : on recale.
+              [900, 1800].forEach((delay) => setTimeout(() => {
+                const el = document.getElementById("inline-checkout-form") || document.getElementById("inline-checkout");
+                if (el && Math.abs(el.getBoundingClientRect().top) > 150) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, delay));
             }}
-            checkoutContent={checkoutContent}
+            // En mode fenêtre, le formulaire n'est affiché que dans la fenêtre (globalOverlays), pas aussi dans la page.
+            checkoutContent={isModalCheckout ? undefined : checkoutContent}
           />
         </Suspense>
         <ShopReviewBar themeConfig={themeConfig} placement="below" />

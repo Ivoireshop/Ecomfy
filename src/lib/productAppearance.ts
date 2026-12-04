@@ -1,4 +1,31 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+
+/** Couleurs proposées par un thème du catalogue (`product_themes.configuration_json`). */
+export interface ProductThemeConfig {
+  background_color?: string;
+  section_bg_color?: string;
+  card_bg_color?: string;
+  text_color?: string;
+  title_color?: string;
+  button_color?: string;
+  button_text_color?: string;
+  border_color?: string;
+  badge_color?: string;
+  [key: string]: unknown;
+}
+
+/** Contenu libre de `product_theme_settings.custom_css_settings` (JSON). */
+export interface ProductCustomSettings {
+  videos?: ProductVideo[];
+  video_section_title?: string;
+  video_section_subtitle?: string;
+  reviews_section_enabled?: boolean;
+  allow_out_of_stock_orders?: boolean;
+  trust_badges_enabled?: boolean;
+  cta_text?: string;
+  [key: string]: unknown;
+}
 
 export interface ProductThemeRow {
   id: string;
@@ -11,7 +38,7 @@ export interface ProductThemeRow {
   price: number;
   is_active: boolean;
   sort_order: number;
-  configuration_json: Record<string, any>;
+  configuration_json: ProductThemeConfig;
 }
 
 export interface ProductThemeSettings {
@@ -34,7 +61,7 @@ export interface ProductThemeSettings {
   visible_sections?: string[] | null;
   section_order?: string[] | null;
   allow_out_of_stock_orders?: boolean | null;
-  custom_css_settings?: Record<string, any> | null;
+  custom_css_settings?: ProductCustomSettings | null;
 }
 
 /**
@@ -43,7 +70,10 @@ export interface ProductThemeSettings {
  * - Si stock_quantity est null ou > 0 -> Oui.
  * - Si stock_quantity <= 0 -> Oui uniquement si allowOutOfStockOrders est vrai.
  */
-export function isProductOrderable(product: any, allowOutOfStockOrders?: boolean): boolean {
+export function isProductOrderable(
+  product: { is_published?: boolean | null; stock_quantity?: number | string | null } | null | undefined,
+  allowOutOfStockOrders?: boolean
+): boolean {
   if (!product) return false;
   if (product.is_published === false) return false;
   if (product.stock_quantity === null || product.stock_quantity === undefined || Number(product.stock_quantity) > 0) {
@@ -147,31 +177,31 @@ export function isValidHex(v: string): boolean {
 
 export async function fetchProductThemes(): Promise<ProductThemeRow[]> {
   const { data, error } = await supabase
-    .from("product_themes" as any)
+    .from("product_themes")
     .select("*")
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
   if (error) return [];
-  return (data as any[]) as ProductThemeRow[];
+  return data as unknown as ProductThemeRow[];
 }
 
 export async function fetchProductThemeSettings(productId: string): Promise<ProductThemeSettings | null> {
   if (!productId) return null;
   const { data, error } = await supabase
-    .from("product_theme_settings" as any)
+    .from("product_theme_settings")
     .select("*")
     .eq("product_id", productId)
     .maybeSingle();
   if (error) return null;
-  return (data as any) as ProductThemeSettings | null;
+  return data as unknown as ProductThemeSettings | null;
 }
 
 export async function upsertProductThemeSettings(
   payload: ProductThemeSettings
 ): Promise<{ success: boolean; error?: string }> {
   const { error } = await supabase
-    .from("product_theme_settings" as any)
-    .upsert(payload as any, { onConflict: "product_id" });
+    .from("product_theme_settings")
+    .upsert(payload as unknown as TablesInsert<"product_theme_settings">, { onConflict: "product_id" });
   if (error) return { success: false, error: error.message };
   return { success: true };
 }
@@ -267,14 +297,53 @@ export async function saveProductVideos(
   }
 }
 
-export async function resetProductThemeSettings(productId: string) {
-  await supabase.from("product_theme_settings" as any).delete().eq("product_id", productId);
+// La même ligne porte aussi les vidéos courtes, le texte du bouton, l'option de stock, etc. : l'apparence
+// n'écrit et ne remet à zéro que ses propres colonnes.
+const APPEARANCE_FIELDS = [
+  "theme_slug", "background_color", "section_bg_color", "card_bg_color", "text_color", "title_color",
+  "button_color", "button_text_color", "border_color", "badge_color", "background_mode",
+  "gradient_from", "gradient_to", "background_image_url",
+] as const;
+
+export async function saveProductAppearance(
+  settings: ProductThemeSettings
+): Promise<{ success: boolean; error?: string }> {
+  // Relecture juste avant d'écrire : le panneau peut dater d'avant l'ajout d'une vidéo. En cas d'échec de lecture,
+  // on n'écrit rien plutôt que d'écraser les réglages existants.
+  const { data, error } = await supabase
+    .from("product_theme_settings")
+    .select("custom_css_settings")
+    .eq("product_id", settings.product_id)
+    .maybeSingle();
+  if (error) return { success: false, error: error.message };
+  const custom: ProductCustomSettings = { ...(data?.custom_css_settings as ProductCustomSettings | null) };
+  const reviews = settings.custom_css_settings?.reviews_section_enabled;
+  if (reviews !== undefined) custom.reviews_section_enabled = reviews;
+  const payload: Record<string, unknown> = {
+    product_id: settings.product_id,
+    shop_id: settings.shop_id,
+    custom_css_settings: custom,
+  };
+  for (const key of APPEARANCE_FIELDS) if (settings[key] !== undefined) payload[key] = settings[key];
+  return upsertProductThemeSettings(payload as unknown as ProductThemeSettings);
+}
+
+export async function resetProductThemeSettings(productId: string): Promise<{ success: boolean; error?: string }> {
+  const cleared: Record<string, string | null> = {};
+  for (const key of APPEARANCE_FIELDS) cleared[key] = null;
+  cleared.background_mode = "solid";
+  const { error } = await supabase
+    .from("product_theme_settings")
+    .update(cleared as TablesUpdate<"product_theme_settings">)
+    .eq("product_id", productId);
+  if (error) return { success: false, error: error.message };
+  return { success: true };
 }
 
 export async function fetchProductAudios(productId: string, publicOnly = false): Promise<ProductAudio[]> {
   if (!productId) return [];
   let q = supabase
-    .from("product_audios" as any)
+    .from("product_audios")
     .select("*")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true })
@@ -282,7 +351,7 @@ export async function fetchProductAudios(productId: string, publicOnly = false):
   if (publicOnly) q = q.eq("is_active", true);
   const { data, error } = await q;
   if (error) return [];
-  return (data as any[]) as ProductAudio[];
+  return data as unknown as ProductAudio[];
 }
 
 export const ACCEPTED_AUDIO_TYPES = [

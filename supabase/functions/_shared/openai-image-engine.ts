@@ -14,7 +14,16 @@ import { OPENAI_CONFIG } from "./openai-config.ts";
 export const MAX_IMAGE_ATTEMPTS = 1 + OPENAI_CONFIG.MAX_GENERATION_RETRIES;
 // Au-delà, le client a abandonné (coupure à ~150 s) : un nouvel appel serait payé pour rien.
 export const IMAGE_BUDGET_MS = 130_000;
-export const IMAGE_ATTEMPT_TIMEOUT_MS = 90_000;
+export const IMAGE_ATTEMPT_TIMEOUT_MS = 125_000;
+
+/**
+ * Un délai dépassé n'est pas rejoué pour une image : il ne reste plus assez de temps pour un second appel, et OpenAI
+ * peut facturer celui qu'on a abandonné.
+ */
+function classifyImageFailure(status: number, bodyText: string): Failure {
+  const failure = classifyOpenAiFailure(status, bodyText);
+  return failure.code === "timeout" ? { ...failure, kind: "fatal" } : failure;
+}
 
 export interface EngineReport {
   ok: boolean;
@@ -47,7 +56,8 @@ const emptyResponse = (status: number): Failure => ({
 
 /**
  * Génère l'image avec un budget TOTAL de MAX_IMAGE_ATTEMPTS appels :
- *  - panne passagère (429 de débit, 5xx, délai dépassé) : même modèle, après une attente ;
+ *  - panne passagère (429 de débit, 5xx)                 : même modèle, après une attente ;
+ *  - délai dépassé                                       : arrêt immédiat (voir classifyImageFailure) ;
  *  - modèle indisponible pour ce compte                  : modèle suivant ;
  *  - refus définitif (filtre de sécurité, clé, solde)    : arrêt immédiat, rien n'est rejoué.
  * Avec une photo de référence, l'édition est tentée d'abord ; si l'API d'édition rejette l'image (format, taille), on
@@ -102,7 +112,7 @@ export async function generateOpenAiImage(
             const url = readImageUrl(res.json());
             return url ? { ok: true, value: url } : { ok: false, failure: emptyResponse(res.status) };
           }
-          return { ok: false, failure: classifyOpenAiFailure(res.status, res.text) };
+          return { ok: false, failure: classifyImageFailure(res.status, res.text) };
         },
         { maxAttempts: MAX_IMAGE_ATTEMPTS, deadlineAt },
       );
@@ -141,7 +151,7 @@ export async function generateOpenAiImage(
         const url = readImageUrl(res.json());
         return url ? { ok: true, value: url } : { ok: false, failure: emptyResponse(res.status) };
       }
-      return { ok: false, failure: classifyOpenAiFailure(res.status, res.text) };
+      return { ok: false, failure: classifyImageFailure(res.status, res.text) };
     },
     { maxAttempts: remainingAttempts, deadlineAt },
   );
