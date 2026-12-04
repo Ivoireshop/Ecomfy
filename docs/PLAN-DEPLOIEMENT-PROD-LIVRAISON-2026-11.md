@@ -1,5 +1,7 @@
 # Plan de déploiement en production — chantier Livraison réseau (21/11/2026)
 
+> **Mise à jour du 04/12/2026 :** déploiement effectué le 03/12. Ce plan est historique ; il ne couvrait que 13 des 23 migrations passées et supposait à tort l'ancien front inchangé (il ne peut plus créer de course). Voir [DEPLOIEMENT-PROD-2026-12-03.md](DEPLOIEMENT-PROD-2026-12-03.md).
+
 **Statut : plan seulement. Rien n'a été fait en production.** Établi en lecture seule à partir du dépôt (branche `jeanmarc` contre `origin/main`). **L'état réel de la prod n'a pas été lu** : l'étape 0 sert à le vérifier avant tout.
 
 Projet de production : `yfggrceynzcwklbxhgix`. Projet de dev : `xfpbpxncserliskrbaim`.

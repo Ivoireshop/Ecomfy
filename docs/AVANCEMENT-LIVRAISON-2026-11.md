@@ -1,5 +1,7 @@
 # Ecomfy Livraison — avancement par rapport au cahier des charges
 
+> **Mise à jour du 04/12/2026 :** le chantier Livraison réseau est en production depuis le 03/12. La mention « non déployées » ci-dessous est historique. Voir [DEPLOIEMENT-PROD-2026-12-03.md](DEPLOIEMENT-PROD-2026-12-03.md).
+
 **Date :** 20/11/2026 · **Référence :** [CAHIER-CHARGE-LIVRAISON.md](CAHIER-CHARGE-LIVRAISON.md) · **Branche :** `jeanmarc`
 **Dev :** `xfpbpxncserliskrbaim` (tout est appliqué) · **Prod :** `yfggrceynzcwklbxhgix` (étapes A à E **non déployées**)
 
