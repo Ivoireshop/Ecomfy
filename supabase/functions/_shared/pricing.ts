@@ -204,3 +204,9 @@ export function remoteAmountMatches(remote: unknown, expected: unknown, toleranc
   const e = Number(expected);
   return Number.isFinite(r) && Number.isFinite(e) && Math.abs(r - e) <= tolerance;
 }
+
+/** Prix, commandes et portefeuilles sont en XOF : une devise envoyée par le navigateur ne doit jamais en changer. */
+export function isXofCurrency(currency: unknown): boolean {
+  if (currency === undefined || currency === null || currency === "") return true;
+  return typeof currency === "string" && /^(xof|f ?cfa)$/i.test(currency.trim());
+}

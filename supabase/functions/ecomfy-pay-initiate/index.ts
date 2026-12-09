@@ -1,7 +1,7 @@
 import { serveCors } from "../_shared/http.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { getDefaultConnector } from "../_shared/operators/index.ts";
-import { checkCustomerPayment, orderExpectedTotal } from "../_shared/pricing.ts";
+import { checkCustomerPayment, isXofCurrency, orderExpectedTotal } from "../_shared/pricing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,7 +24,7 @@ serveCors("public", async (req) => {
       product_id,
       payment_link_id,
       amount: requestedAmount,
-      currency = "XOF",
+      currency: requestedCurrency,
       payment_method,
       customer_name,
       customer_phone,
@@ -54,6 +54,14 @@ serveCors("public", async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    if (!isXofCurrency(requestedCurrency)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Le paiement se fait uniquement en FCFA (XOF)." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const currency = "XOF";
 
     // Récupérer la boutique et son propriétaire (merchant)
     const { data: shop, error: shopError } = await supabase
