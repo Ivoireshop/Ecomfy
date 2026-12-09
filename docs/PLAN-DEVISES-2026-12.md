@@ -70,3 +70,42 @@ Dev seulement ; aucun commit ni déploiement sans accord ; jamais de `db push`. 
 
 ## Plus tard, hors de ce plan
 Débit réel en EUR/USD : taux figé par commande, montants en centimes, contrôles des webhooks à revoir.
+
+## Étude du 09/12 : détection de la devise par adresse IP (non implémentée)
+
+Constat : la détection actuelle lit le fuseau horaire du navigateur. Un VPN change l'IP mais pas le fuseau : un testeur connecté par VPN aux États-Unis voit toujours le FCFA. Il n'y a pas de bug.
+
+### Ordre de décision proposé
+1. Devise choisie à la main par le visiteur (`localStorage`) : toujours prioritaire.
+2. Pays déduit de l'IP, converti en devise, si cette devise est active.
+3. Fuseau horaire (comportement actuel), si l'IP est inconnue ou si la lecture échoue.
+4. XOF.
+
+Le sélecteur reste indispensable : un expatrié ou un voyageur n'est pas dans le pays de sa devise, et une IP peut se tromper (VPN, réseau d'entreprise, mobile).
+
+### Où lire l'IP
+| Option | Avantages | Limites |
+|---|---|---|
+| **A. Edge Function `geo-country` + service externe** (country.is, sans clé, usage commercial annoncé libre, 10 requêtes/s/IP, pas de SLA) | Même origine que l'API : pas de changement de CSP ; la fonction lit l'IP dans `x-forwarded-for` (déjà utilisé par `ecomfy-pay-initiate`) ; le navigateur n'appelle pas le tiers | L'IP du visiteur part vers un tiers ; service gratuit sans garantie : prévoir la panne (retour au fuseau) |
+| **B. Edge Function + base GeoLite2 locale** (MaxMind) | Aucune IP envoyée à un tiers ; pas de panne externe | Compte MaxMind, licence et mention obligatoire, mise à jour régulière de la base, fichier à embarquer dans la fonction : plus de travail |
+| **C. En-tête du CDN** (`CF-IPCountry` chez Cloudflare, `x-vercel-ip-country` chez Vercel) | Le plus simple et sans appel externe | Dépend de l'hébergeur : à vérifier si la prod et le VPS passent par l'un d'eux ; le VPS de test ne semble pas derrière un CDN |
+| D. Appel direct du navigateur à un service (ex. `cdn-cgi/trace`) | Rien à écrire côté serveur | CSP à élargir ; conditions d'usage non confirmées ; IP exposée au tiers : déconseillé |
+
+Recommandation : **A**, avec une reprise sur C si un en-tête de pays est présent. B si la décision de confidentialité l'exige.
+
+### Conception (option A)
+- Edge Function publique `geo-country` : renvoie `{ country: "FR" }` ou `{ country: null }`. Ne stocke ni ne journalise l'IP. Délai court (2 s) ; toute erreur renvoie `null`.
+- Table de correspondance pays → devise dans `displayCurrency.ts` (zone euro → EUR, US → USD, autres → aucune devise sauf si active, ajoutée par les fondateurs). Fonction pure, testée.
+- Le résultat est mis en cache dans `localStorage` (un appel par visiteur et par jour) : pas d'appel à chaque page.
+- Appel seulement si l'interrupteur est activé et si au moins une devise est active : rien ne part quand la fonctionnalité est coupée.
+- Le prix s'affiche d'abord selon le fuseau, puis se corrige si l'IP donne une autre devise : prévoir de ne pas faire clignoter les prix (attendre le résultat 300 ms au plus, sinon le fuseau).
+- Si le visiteur a choisi une devise, aucun appel.
+
+### Décisions à prendre avant de coder
+1. Option A (service externe), B (base locale) ou C (en-tête du CDN) ?
+2. Confidentialité : l'IP du visiteur est transmise à un tiers dans l'option A. À mentionner dans la politique de confidentialité ?
+3. Hébergement de la prod et du VPS : derrière Cloudflare ou Vercel ? (conditionne l'option C)
+4. Gel des fonctionnalités : levé pour les devises, à confirmer pour ce complément.
+
+### Vérification prévue
+Tests purs (pays → devise, ordre de priorité, cache, panne), puis recette : VPN vers les États-Unis et la France, VPN coupé, choix manuel conservé, fonction arrêtée (retour au fuseau), interrupteur coupé (aucun appel réseau).
