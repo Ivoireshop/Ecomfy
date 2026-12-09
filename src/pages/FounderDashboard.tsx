@@ -33,12 +33,14 @@ import {
   MessageSquare,
   BarChart3,
   Crown,
-  AlertTriangle
+  AlertTriangle,
+  Coins
 } from "lucide-react";
 import PromoCodeManager from "./PromoCodeManager";
 import { FounderManager } from "@/components/founder/FounderManager";
 import { FounderAffiliateAdmin } from "@/components/founder/FounderAffiliateAdmin";
 import { FounderWithdrawalsPanel } from "@/components/founder/FounderWithdrawalsPanel";
+import { FounderCurrenciesPanel } from "@/components/founder/FounderCurrenciesPanel";
 import { Session } from "@supabase/supabase-js";
 import { ListPagination } from "@/components/ListPagination";
 import { useDebounced, usePagedList } from "@/hooks/usePagedList";
@@ -962,6 +964,10 @@ const FounderDashboard = () => {
               <CreditCard className="h-4 w-4" />
               <span>Retraits</span>
             </TabsTrigger>
+            <TabsTrigger value="currencies" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
+              <Coins className="h-4 w-4" />
+              <span>Devises</span>
+            </TabsTrigger>
             <TabsTrigger value="promos" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <Ticket className="h-4 w-4" />
               <span>Codes Promo{promoCodeCount === null ? "" : ` (${promoCodeCount})`}</span>
@@ -1148,6 +1154,10 @@ const FounderDashboard = () => {
           {/* TAB 3: PAYMENTS & BILLING */}
           <TabsContent value="withdrawals" className="mt-6">
             <FounderWithdrawalsPanel />
+          </TabsContent>
+
+          <TabsContent value="currencies" className="mt-6">
+            <FounderCurrenciesPanel />
           </TabsContent>
 
           <TabsContent value="payments" className="mt-6">

@@ -37,6 +37,8 @@ import { useDeferredMount } from "@/lib/useDeferredMount";
 import { readableTextOn } from "@/lib/productAppearance";
 import { ShopThemeRenderer } from "@/lib/shopThemes/ShopThemeRenderer";
 import { HomepageRenderer } from "@/components/shop/HomepageBuilder/HomepageRenderer";
+import { Price, XofOnly, CurrencyNotice } from "@/components/currency/ConvertedPrice";
+import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 // Heavy, non-critical widgets — load only after the shop hero/products grid is
 // visible so the LCP and "Commander" button are not blocked by extra JS.
@@ -911,7 +913,7 @@ const ShopView = () => {
                     <span className="block truncate text-sm font-semibold">{p.name}</span>
                     {p.category && <span className="block truncate text-[11px] text-gray-500">{p.category}</span>}
                   </span>
-                  <span className="shrink-0 text-sm font-bold" style={{ color: primaryColor }}>{formatPrice(p.price)} FCFA</span>
+                  <span className="shrink-0 text-right text-sm font-bold" style={{ color: primaryColor }}><Price amount={p.price}>{formatPrice(p.price)} FCFA</Price></span>
                 </button>
               ))}
               <button
@@ -968,9 +970,9 @@ const ShopView = () => {
                   <Badge variant="outline" className="mt-1">{selectedProduct.category}</Badge>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-bold" style={{ color: primaryColor }}>{formatPrice(selectedProduct.price)} FCFA</p>
+                  <p className="text-2xl font-bold" style={{ color: primaryColor }}><Price amount={selectedProduct.price}>{formatPrice(selectedProduct.price)} FCFA</Price></p>
                   {selectedProduct.compare_at_price && selectedProduct.compare_at_price > selectedProduct.price && (
-                    <p className="text-sm text-muted-foreground line-through">{formatPrice(selectedProduct.compare_at_price)} FCFA</p>
+                    <p className="text-sm text-muted-foreground line-through"><Price amount={selectedProduct.compare_at_price}>{formatPrice(selectedProduct.compare_at_price)} FCFA</Price></p>
                   )}
                 </div>
               </div>
@@ -1094,7 +1096,7 @@ const ShopView = () => {
                           </p>
                         )}
                         <div className="flex items-center justify-between gap-2 flex-wrap mt-1.5">
-                          <p className="text-sm font-bold whitespace-nowrap" style={{ color: primaryColor }}>{formatPrice(item.product.price * item.quantity)} FCFA</p>
+                          <p className="text-sm font-bold whitespace-nowrap" style={{ color: primaryColor }}><Price amount={item.product.price * item.quantity}>{formatPrice(item.product.price * item.quantity)} FCFA</Price></p>
                           <div className="flex items-center gap-1">
                             <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label="Retirer une unité" onClick={() => updateQuantity(cartKey(item.product.id, item.selectedVariants), -1)} disabled={item.quantity <= 1}><Minus className="h-3 w-3" /></Button>
                             <span className="text-sm w-7 text-center font-semibold" aria-live="polite">{item.quantity}</span>
@@ -1108,8 +1110,9 @@ const ShopView = () => {
                     <div className="border-t pt-3 mt-3">
                       <div className="flex justify-between items-center">
                         <span className="font-semibold text-lg">Total</span>
-                        <span className="font-bold text-xl" style={{ color: primaryColor }}>{formatPrice(cartTotal)} FCFA</span>
+                        <span className="font-bold text-xl" style={{ color: primaryColor }}><Price amount={cartTotal}>{formatPrice(cartTotal)} FCFA</Price></span>
                       </div>
+                      <CurrencyNotice amount={cartTotal} className="mt-2" />
                     </div>
                     {themeConfig?.cart_banner_enabled === true && (
                       <div
@@ -1171,19 +1174,20 @@ const ShopView = () => {
                         )}
                         {" × "}{item.quantity}
                       </span>
-                      <span className="font-medium">{formatPrice(item.product.price * item.quantity)} FCFA</span>
+                      <span className="font-medium"><Price amount={item.product.price * item.quantity}>{formatPrice(item.product.price * item.quantity)} FCFA</Price></span>
                     </div>
                   ))}
                   {promoDiscount > 0 && (
                     <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Code {promo?.code}</span>
-                      <span>- {formatPrice(promoDiscount)} FCFA</span>
+                      <span>- <Price amount={promoDiscount}>{formatPrice(promoDiscount)} FCFA</Price></span>
                     </div>
                   )}
                   <div className="border-t pt-1.5 mt-1.5 flex justify-between font-bold text-sm">
                     <span>Total</span>
-                    <span style={{ color: primaryColor }}>{formatPrice(payableTotal)} FCFA</span>
+                    <span style={{ color: primaryColor }}><Price amount={payableTotal}>{formatPrice(payableTotal)} FCFA</Price></span>
                   </div>
+                  <CurrencyNotice amount={payableTotal} />
                 </div>
                 <PromoCodeField
                   shopId={shop.id}
@@ -1297,7 +1301,7 @@ const ShopView = () => {
           onClick={() => { setCheckoutOpen(true); setOrderSuccess(false); }}
         >
           <ShoppingBag className="h-5 w-5" />
-          Voir le panier · {formatPrice(cartTotal)} FCFA
+          Voir le panier · <Price amount={cartTotal}>{formatPrice(cartTotal)} FCFA</Price>
           <Badge className="ml-auto bg-primary-foreground/20 text-primary-foreground">{cartCount}</Badge>
         </Button>
       </div>
@@ -1391,6 +1395,7 @@ const ShopView = () => {
           products={products}
           customSettings={themeConfig?.custom_settings}
         />
+        <CurrencySelector className="fixed bottom-4 left-4 z-50 shadow-lg" />
       </>
     );
   }
@@ -1507,6 +1512,7 @@ const ShopView = () => {
             {enabledLanguages.length > 1 && (
               <ShopLanguageSelector value={shopLang} onChange={handleLangChange} enabled={enabledLanguages} />
             )}
+            <CurrencySelector />
             {shop.whatsapp_number && (
               <a href={`https://wa.me/${shop.whatsapp_number.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="hidden sm:flex">
                 <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-gray-50 hover:bg-green-50 hover:text-green-600 transition-colors">
@@ -1964,10 +1970,10 @@ function ProductCard({ product, primaryColor, onAddToCart, onView, formatPrice, 
         {product.short_description && <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-1 mb-1.5 sm:mb-2 hidden sm:block">{product.short_description}</p>}
         <div className="flex items-end justify-between gap-1 sm:gap-2 mt-auto pt-1">
           <div className="min-w-0">
-            <span className="font-bold text-sm sm:text-base block truncate" style={{ color: primaryColor }}>{formatPrice(product.price)}</span>
-            <span className="text-[10px] sm:text-xs text-muted-foreground">FCFA</span>
+            <span className="font-bold text-sm sm:text-base block truncate" style={{ color: primaryColor }}><Price amount={product.price}>{formatPrice(product.price)}</Price></span>
+            <XofOnly amount={product.price}><span className="text-[10px] sm:text-xs text-muted-foreground">FCFA</span></XofOnly>
             {discountPercent(product) > 0 && (
-              <span className="text-[10px] sm:text-xs text-muted-foreground line-through ml-1 hidden sm:inline">{formatPrice(product.compare_at_price)}</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground line-through ml-1 hidden sm:inline"><Price amount={product.compare_at_price}>{formatPrice(product.compare_at_price)}</Price></span>
             )}
           </div>
           <Button

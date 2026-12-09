@@ -53,6 +53,8 @@ import { sanitizeProductHtml, htmlToPlainText } from "@/lib/sanitizeProductHtml"
 import { ecomfyPayApi } from "@/lib/ecomfyPay";
 import { createPublicOrder } from "@/services/publicOrderService";
 import { PromoCodeField, type AppliedPromo } from "@/components/shop/PromoCodeField";
+import { Price, CurrencyNotice } from "@/components/currency/ConvertedPrice";
+import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 // Non-critical, below-the-fold widgets. Loaded only after the LCP image and
 // the "Commander maintenant" button are interactive — keeps the initial JS
@@ -1013,7 +1015,7 @@ const ProductView = () => {
                       )}
                       
                       <div className="flex items-center justify-between mt-2">
-                        <span className="font-black text-[15px]" style={{ color: primaryColor }}>{formatPrice(item.lineTotal ?? item.product.price * item.quantity)} FCFA</span>
+                        <span className="font-black text-[15px]" style={{ color: primaryColor }}><Price amount={item.lineTotal ?? item.product.price * item.quantity}>{formatPrice(item.lineTotal ?? item.product.price * item.quantity)} FCFA</Price></span>
                         
                         {/* Quantity Selector */}
                         <div 
@@ -1067,13 +1069,14 @@ const ProductView = () => {
                       {promo && promo.discount > 0 && (
                         <div className="flex justify-between text-sm font-semibold text-emerald-700">
                           <span>Code {promo.code}</span>
-                          <span>- {formatPrice(Math.min(promo.discount, effectiveTotal))} FCFA</span>
+                          <span>- <Price amount={Math.min(promo.discount, effectiveTotal)}>{formatPrice(Math.min(promo.discount, effectiveTotal))} FCFA</Price></span>
                         </div>
                       )}
                       <div className="border-t border-gray-200 pt-3 mt-1 flex justify-between items-end">
                         <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">Total à payer</span>
-                        <span className="font-black text-xl leading-none" style={{ color: primaryColor }}>{formatPrice(effectiveTotal - (promo ? Math.min(promo.discount, effectiveTotal) : 0))} FCFA</span>
+                        <span className="font-black text-xl leading-none" style={{ color: primaryColor }}><Price amount={effectiveTotal - (promo ? Math.min(promo.discount, effectiveTotal) : 0)}>{formatPrice(effectiveTotal - (promo ? Math.min(promo.discount, effectiveTotal) : 0))} FCFA</Price></span>
                       </div>
+                      <CurrencyNotice amount={effectiveTotal - (promo ? Math.min(promo.discount, effectiveTotal) : 0)} />
                     </>
                   );
                 })()}
@@ -1401,7 +1404,7 @@ const ProductView = () => {
               setOrderSuccess(false); 
             }}
           >
-            <Lock className="h-5 w-5" /> Valider ma commande · {formatPrice(cartTotal - (promo ? Math.min(promo.discount, cartTotal) : 0))} FCFA
+            <Lock className="h-5 w-5" /> Valider ma commande · <Price amount={cartTotal - (promo ? Math.min(promo.discount, cartTotal) : 0)}>{formatPrice(cartTotal - (promo ? Math.min(promo.discount, cartTotal) : 0))} FCFA</Price>
             <Badge className="ml-auto bg-white/20 text-white">{cartCount}</Badge>
           </Button>
         </div>
@@ -1413,7 +1416,7 @@ const ProductView = () => {
           <div className="max-w-6xl mx-auto flex items-center gap-2 sm:gap-3">
             <div className="flex-1 min-w-0 hidden md:block">
               <p className="font-bold text-sm truncate">{product.name}</p>
-              <p className="font-black text-base sm:text-lg" style={{ color: primaryColor }}>{formatPrice(currentPayable)} FCFA</p>
+              <p className="font-black text-base sm:text-lg" style={{ color: primaryColor }}><Price amount={currentPayable}>{formatPrice(currentPayable)} FCFA</Price></p>
             </div>
 
             {/* Sticky Inline Quantity Control */}
@@ -1460,7 +1463,7 @@ const ProductView = () => {
                   </span>
                   {isProductOrderable(product, themeSettings?.custom_css_settings?.allow_out_of_stock_orders !== false) && (
                     <span className="text-[9.5px] sm:text-xs font-semibold opacity-90 truncate max-w-full">
-                      {formatPrice(currentPayable)} FCFA
+                      <Price amount={currentPayable}>{formatPrice(currentPayable)} FCFA</Price>
                     </span>
                   )}
                 </div>
@@ -1545,6 +1548,7 @@ const ProductView = () => {
             checkoutContent={isModalCheckout ? undefined : checkoutContent}
           />
         </Suspense>
+        <CurrencySelector className="fixed right-3 top-3 z-50 shadow-lg" />
         <ShopReviewBar themeConfig={themeConfig} placement="below" />
         {globalOverlays}
       </>
@@ -1819,13 +1823,14 @@ const ProductView = () => {
             {/* Price */}
             <div className="flex flex-wrap items-end gap-x-3 pb-2 border-b border-gray-100">
               <span className="whitespace-nowrap text-3xl sm:text-4xl md:text-4xl lg:text-5xl font-black tracking-tight" style={{ color: primaryColor }}>
-                {formatPrice(product.price)} FCFA
+                <Price amount={product.price}>{formatPrice(product.price)} FCFA</Price>
               </span>
               {product.compare_at_price && product.compare_at_price > product.price && (
                 <span className="whitespace-nowrap text-lg sm:text-xl text-gray-400 line-through font-medium mb-1">
-                  {formatPrice(product.compare_at_price)} FCFA
+                  <Price amount={product.compare_at_price}>{formatPrice(product.compare_at_price)} FCFA</Price>
                 </span>
               )}
+              <CurrencySelector className="ml-auto mb-1" />
             </div>
 
             {/* Ordered movable blocks */}
@@ -1862,7 +1867,7 @@ const ProductView = () => {
                               {b.quantity} × produit
                             </div>
                             <div className="font-black text-lg" style={{ color: active ? primaryColor : "#374151" }}>
-                              {formatPrice(b.price)} FCFA
+                              <Price amount={b.price}>{formatPrice(b.price)} FCFA</Price>
                             </div>
                           </button>
                         );
@@ -2041,7 +2046,7 @@ const ProductView = () => {
                           </span>
                           {isProductOrderable(product, themeSettings?.custom_css_settings?.allow_out_of_stock_orders !== false) && (
                             <span className="text-[10px] sm:text-xs font-semibold opacity-90 truncate max-w-full">
-                              {formatPrice(currentPayable)} FCFA
+                              <Price amount={currentPayable}>{formatPrice(currentPayable)} FCFA</Price>
                             </span>
                           )}
                         </div>
@@ -2118,7 +2123,7 @@ const ProductView = () => {
                     </div>
                     <div className="p-3">
                       <h3 className="text-sm font-semibold line-clamp-2 mb-1">{rp.name}</h3>
-                      <span className="font-bold text-sm" style={{ color: primaryColor }}>{formatPrice(rp.price)} FCFA</span>
+                      <span className="font-bold text-sm" style={{ color: primaryColor }}><Price amount={rp.price}>{formatPrice(rp.price)} FCFA</Price></span>
                     </div>
                   </a>
                 );

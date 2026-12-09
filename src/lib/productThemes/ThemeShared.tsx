@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import type { ThemeData } from "./types";
 import { formatPrice } from "./dataAdapter";
 import { thumbUrl, heroImageWidth, HERO_IMAGE_QUALITY } from "@/lib/imageUrl";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 // Les GIF animés et les SVG ne passent pas par le redimensionnement du stockage.
 const resizable = (url: string) => !/\.(gif|svg)($|\?)/i.test(url);
@@ -65,11 +66,11 @@ export function PriceBlock({ data, alignment = "left" }: { data: ThemeData; alig
   return (
     <div className={`flex items-baseline gap-2 flex-wrap ${alignment === "center" ? "justify-center" : ""}`}>
       <span className="text-2xl sm:text-3xl font-extrabold" style={{ color: data.primaryColor }}>
-        {formatPrice(data.price, data.currency)}
+        <Price amount={data.price} currency={data.currency}>{formatPrice(data.price, data.currency)}</Price>
       </span>
       {data.oldPrice && (
         <>
-          <span className="text-base text-gray-400 line-through">{formatPrice(data.oldPrice, data.currency)}</span>
+          <span className="text-base text-gray-400 line-through"><Price amount={data.oldPrice} currency={data.currency}>{formatPrice(data.oldPrice, data.currency)}</Price></span>
           {data.discount > 0 && (
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-red-500 text-white">-{data.discount}%</span>
           )}

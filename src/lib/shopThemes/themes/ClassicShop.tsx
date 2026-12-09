@@ -1,5 +1,6 @@
 import type { ShopThemeProps } from "../types";
 import { formatPrice, getPrimaryImage } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function ClassicShop({ data }: ShopThemeProps) {
   const { shop, products, primaryColor, currency, productHref } = data;
@@ -68,7 +69,7 @@ function Grid({ products, primaryColor, currency, productHref }: any) {
           </div>
           <div className="p-3">
             <div className="text-sm font-medium line-clamp-2">{p.name}</div>
-            <div className="mt-1 font-bold" style={{ color: primaryColor }}>{formatPrice(p.price, currency)}</div>
+            <div className="mt-1 font-bold" style={{ color: primaryColor }}><Price amount={p.price} currency={currency}>{formatPrice(p.price, currency)}</Price></div>
           </div>
         </a>
       ))}

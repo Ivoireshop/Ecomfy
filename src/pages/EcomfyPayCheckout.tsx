@@ -20,6 +20,8 @@ import {
   Truck,
   CreditCard,
 } from "lucide-react";
+import { Price, CurrencyNotice } from "@/components/currency/ConvertedPrice";
+import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 export default function EcomfyPayCheckout() {
   const { linkKey } = useParams<{ linkKey: string }>();
@@ -270,9 +272,13 @@ export default function EcomfyPayCheckout() {
               <div className={`flex items-center justify-between ${link.allow_custom_amount ? "pt-2 border-t border-slate-200" : ""}`}>
                 <span className="text-xs font-extrabold text-slate-900">Total à payer :</span>
                 <span className="text-xl font-black text-[#0E7C66]">
-                  {formatPrice(finalTotal)} FCFA
+                  <Price amount={finalTotal}>{formatPrice(finalTotal)} FCFA</Price>
                 </span>
               </div>
+              <div className="flex items-center justify-between gap-2">
+                <CurrencySelector />
+              </div>
+              <CurrencyNotice amount={finalTotal} />
             </div>
 
             {/* Choix du Moyen de Paiement avec Logos Officiels */}

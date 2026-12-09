@@ -1,5 +1,6 @@
 import type { ShopThemeProps } from "../types";
 import { formatPrice, getPrimaryImage } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function MobileFirstShop({ data }: ShopThemeProps) {
   const { shop, products, primaryColor, currency, productHref } = data;
@@ -36,7 +37,7 @@ export default function MobileFirstShop({ data }: ShopThemeProps) {
               </div>
               <div className="p-3">
                 <div className="text-sm font-medium line-clamp-2">{p.name}</div>
-                <div className="mt-1 font-bold text-sm" style={{ color: primaryColor }}>{formatPrice(p.price, currency)}</div>
+                <div className="mt-1 font-bold text-sm" style={{ color: primaryColor }}><Price amount={p.price} currency={currency}>{formatPrice(p.price, currency)}</Price></div>
               </div>
             </a>
           ))}
