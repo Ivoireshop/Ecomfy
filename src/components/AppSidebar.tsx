@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { isExactMatch, useNavigationMenu } from "@/hooks/useNavigationMenu";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -37,6 +37,9 @@ interface NavItemProps {
 }
 
 const NavItem = ({ item, isCollapsed }: NavItemProps) => {
+  const { pathname } = useLocation();
+  const isCurrent =
+    pathname === item.url || (!isExactMatch(item.url) && pathname.startsWith(`${item.url}/`));
   const { toast } = useToast();
 
   if (item.comingSoon) {
@@ -96,14 +99,12 @@ const NavItem = ({ item, isCollapsed }: NavItemProps) => {
               <NavLink
                 to={item.url}
                 end={isExactMatch(item.url)}
-                className={({ isActive }) => {
-                  const isCurrent = isActive;
-                  return `flex items-center gap-2.5 rounded-r-[9px] px-2.5 py-2 transition-all duration-200 font-inter text-[13.5px] font-medium border-l-4 ${
-                    isCurrent
-                      ? "bg-primary/10 text-primary font-semibold border-primary"
-                      : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                  }`;
-                }}
+                // Une chaîne, pas une fonction : `asChild` fusionne les classes et ignorerait la fonction.
+                className={`flex items-center gap-2.5 rounded-r-[9px] px-2.5 py-2 transition-all duration-200 font-inter text-[13.5px] font-medium border-l-4 ${
+                  isCurrent
+                    ? "bg-primary/10 text-primary font-semibold border-primary"
+                    : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
               >
                 <item.icon className={`h-[18px] w-[18px] shrink-0 transition-opacity ${isCollapsed ? '' : 'opacity-75'}`} />
                 <span className={isCollapsed ? "md:hidden" : ""}>{item.title}</span>

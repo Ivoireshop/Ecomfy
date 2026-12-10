@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Activity, Banknote, BarChart2, Book, BookOpen, Bug, ClipboardCheck, Code2, CreditCard, FolderHeart, Globe, GraduationCap,
+  Activity, Banknote, BarChart2, Book, Bug, ClipboardCheck, Code2, CreditCard, FolderHeart, Globe, GraduationCap,
   Home, Image, Lock, Receipt, Search, Settings, ShieldCheck, Store, Tag, Truck, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,7 +70,6 @@ export function useNavigationMenu({ enabled = true }: { enabled?: boolean } = {}
     { title: "Affiliation 🤝", url: "/affiliate", icon: Users },
     { title: "SEO Intelligence 🔍", url: "/seo", icon: Search },
     { title: "Académie", url: "/academy", icon: GraduationCap },
-    { title: "Mes Formations", url: "/courses-manager", icon: BookOpen },
     { title: "Communauté", url: "/community", icon: Users, badge: communityUnread },
     { title: "Tarifs", url: "/pricing", icon: CreditCard },
     { title: "Historique des paiements", url: "/payment-history", icon: Receipt },

@@ -41,6 +41,7 @@ import { FounderManager } from "@/components/founder/FounderManager";
 import { FounderAffiliateAdmin } from "@/components/founder/FounderAffiliateAdmin";
 import { FounderWithdrawalsPanel } from "@/components/founder/FounderWithdrawalsPanel";
 import { FounderCurrenciesPanel } from "@/components/founder/FounderCurrenciesPanel";
+import { FounderAcademyPanel } from "@/components/founder/FounderAcademyPanel";
 import { Session } from "@supabase/supabase-js";
 import { ListPagination } from "@/components/ListPagination";
 import { useDebounced, usePagedList } from "@/hooks/usePagedList";
@@ -938,7 +939,7 @@ const FounderDashboard = () => {
         </Card>
 
         {/* Main Operational Tabs: Users, Governance, Shops, Payments, Promos, Feedback */}
-        <Tabs defaultValue="users" className="w-full">
+        <Tabs defaultValue={new URLSearchParams(window.location.search).get("tab") === "academie" ? "academy" : "users"} className="w-full">
           <TabsList className="text-slate-300 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1 h-auto w-full">
             <TabsTrigger value="users" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <Users className="h-4 w-4" />
@@ -967,6 +968,10 @@ const FounderDashboard = () => {
             <TabsTrigger value="currencies" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <Coins className="h-4 w-4" />
               <span>Devises</span>
+            </TabsTrigger>
+            <TabsTrigger value="academy" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
+              <GraduationCap className="h-4 w-4" />
+              <span>Académie</span>
             </TabsTrigger>
             <TabsTrigger value="promos" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <Ticket className="h-4 w-4" />
@@ -1158,6 +1163,10 @@ const FounderDashboard = () => {
 
           <TabsContent value="currencies" className="mt-6">
             <FounderCurrenciesPanel />
+          </TabsContent>
+
+          <TabsContent value="academy" className="mt-6">
+            <FounderAcademyPanel />
           </TabsContent>
 
           <TabsContent value="payments" className="mt-6">

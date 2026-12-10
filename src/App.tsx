@@ -66,7 +66,6 @@ const MetaAdsCallback = lazyWithRetry(() => import("./pages/MetaAdsCallback"));
 const ShopView = lazyWithRetry(() => import("./pages/ShopView"));
 const ProductView = lazyWithRetry(() => import("./pages/ProductView"));
 const ProtectedRoute = lazyWithRetry(() => import("./components/ProtectedRoute"));
-const CoursesManager = lazyWithRetry(() => import("./pages/CoursesManager"));
 const OrderConfirmed = lazyWithRetry(() => import("./pages/OrderConfirmed"));
 const DigitalDownload = lazyWithRetry(() => import("./pages/DigitalDownload"));
 const Unsubscribe = lazyWithRetry(() => import("./pages/Unsubscribe"));
@@ -441,7 +440,8 @@ const AppContent = () => {
           <Route path="/shop-manager" element={<ProtectedRoute><ShopManager /></ProtectedRoute>} />
           <Route path="/affiliate" element={<ProtectedRoute><AffiliateSpace /></ProtectedRoute>} />
           <Route path="/complete-profile" element={<CompleteProfile />} />
-          <Route path="/courses-manager" element={<ProtectedRoute><CoursesManager /></ProtectedRoute>} />
+          {/* Ancien menu « Mes Formations » : déplacé dans le tableau de bord fondateur, onglet Académie. */}
+          <Route path="/courses-manager" element={<Navigate to="/founder-dashboard?tab=academie" replace />} />
           <Route path="/shop-builder" element={<ProtectedRoute><ShopBuilder /></ProtectedRoute>} />
           <Route path="/shop-editor/:id" element={<ProtectedRoute><ShopEditor /></ProtectedRoute>} />
           <Route path="/meta-ads/callback" element={<MetaAdsCallback />} />
