@@ -108,7 +108,7 @@ function describe(type: TransactionType, meta: Record<string, unknown>): string 
     case "subscription": return meta.plan ? `Abonnement boutique (${String(meta.plan)})` : "Abonnement boutique";
     case "commission": return "Règlement de commission";
     case "credits": return "Achat de crédits IA";
-    default: return "Paiement validé";
+    default: return meta.payment_type === "course_purchase" ? "Achat de formation" : "Paiement validé";
   }
 }
 

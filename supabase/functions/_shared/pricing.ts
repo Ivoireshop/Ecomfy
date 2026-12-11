@@ -54,6 +54,8 @@ export type PriceInput = {
   commissionBalanceDue?: number | null;
   /** Boutique verrouillée / restreinte : seul le règlement intégral du solde lève la restriction. */
   commissionRequireFull?: boolean;
+  /** Prix de la formation lu en base (course_checkout_info), course_purchase uniquement. */
+  coursePrice?: number | null;
 };
 
 export type PriceResult =
@@ -73,6 +75,11 @@ export function checkAmount(input: PriceInput, amount: number): PriceResult {
         return { ok: false, error: "Le prix de ce pack a changé. Rechargez la page." };
       }
       return { ok: true, amount: price };
+    }
+    case "course_purchase": {
+      const price = Number(input.coursePrice);
+      if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Cette formation n'est pas en vente." };
+      return amount === price ? { ok: true, amount: price } : { ok: false, error: "Le prix de la formation a changé. Rechargez la page." };
     }
     case "shop_activation":
       return amount === SHOP_ACTIVATION_FEE

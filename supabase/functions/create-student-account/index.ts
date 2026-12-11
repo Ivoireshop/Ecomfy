@@ -259,7 +259,12 @@ serveCors("app", async (req) => {
       return jsonResponse({ error: "Formation introuvable" }, 404);
     }
 
-    if (!course.user_id || course.user_id !== user.id) {
+    // Auteur de la formation, ou fondateur / co-fondateur.
+    const { data: canManage, error: rightsError } = await serviceClient.rpc("can_manage_course", {
+      p_course_id: course.id,
+      p_uid: user.id,
+    });
+    if (rightsError || canManage !== true) {
       return jsonResponse({ error: "Vous ne pouvez pas gérer cette formation" }, 403);
     }
 

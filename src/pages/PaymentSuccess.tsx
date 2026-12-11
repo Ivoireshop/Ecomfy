@@ -7,7 +7,57 @@ import { toast } from "sonner";
 import { Loader2, CheckCircle, ExternalLink } from "lucide-react";
 import { useAuthReady } from "@/hooks/useAuthReady";
 
-export default function PaymentSuccess() {
+// Achat d'une formation : « confirmé » seulement quand le serveur dit que l'accès est ouvert.
+function CoursePaymentResult({ reference, courseId }: { reference: string; courseId: string | null }) {
+  const navigate = useNavigate();
+  const { user, isReady } = useAuthReady();
+  const [state, setState] = useState<"checking" | "paid" | "pending">("checking");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!isReady) return;
+    if (!user) { setState("pending"); return; }
+    let cancelled = false;
+    setState("checking");
+    supabase.functions.invoke("verify-payment", { body: { reference } }).then(({ data, error }) => {
+      if (!cancelled) setState(!error && data?.applied ? "paid" : "pending");
+    });
+    return () => { cancelled = true; };
+  }, [reference, isReady, user?.id, attempt]);
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <Card className="max-w-lg w-full text-center">
+        <CardHeader>
+          <div className="mx-auto mb-3">
+            {state === "paid" ? <CheckCircle className="h-12 w-12 text-green-600" />
+              : <Loader2 className={`h-12 w-12 text-muted-foreground ${state === "checking" ? "animate-spin" : ""}`} />}
+          </div>
+          <CardTitle className="text-2xl">
+            {state === "paid" ? "Paiement confirmé" : state === "checking" ? "Vérification du paiement…" : "Paiement en attente de confirmation"}
+          </CardTitle>
+          <p className="text-muted-foreground" aria-live="polite">
+            {state === "paid" ? "Votre formation est ouverte."
+              : state === "checking" ? "Quelques secondes."
+              : user ? "Dès que la confirmation arrive, la formation s'ouvre sur votre compte. Ne payez pas une deuxième fois."
+              : "Connectez-vous avec le compte utilisé pour l'achat pour suivre ce paiement."}
+          </p>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {state === "paid" && courseId && (
+            <Button onClick={() => navigate(`/student/course/${courseId}`)}>Suivre la formation</Button>
+          )}
+          {state === "pending" && (user
+            ? <Button onClick={() => setAttempt((n) => n + 1)}>Vérifier à nouveau</Button>
+            : <Button onClick={() => navigate(`/auth?mode=login&redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>Se connecter</Button>)}
+          <Button variant="outline" onClick={() => navigate("/academy")}>Retour à l'Académie</Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function GenericPaymentSuccess() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -191,4 +241,12 @@ export default function PaymentSuccess() {
       </Card>
     </div>
   );
+}
+export default function PaymentSuccess() {
+  const [searchParams] = useSearchParams();
+  const reference = searchParams.get("ref");
+  if (searchParams.get("type") === "course_purchase" && reference) {
+    return <CoursePaymentResult reference={reference} courseId={searchParams.get("course_id")} />;
+  }
+  return <GenericPaymentSuccess />;
 }

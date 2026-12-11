@@ -82,8 +82,13 @@ serveCors("app", async (req) => {
       return jsonResponse({ success: false, error: "Formation introuvable" });
     }
 
-    if (!course.user_id || course.user_id !== user.id) {
-      console.error("Not owner. Course user_id:", course.user_id, "Request user:", user.id);
+    // Auteur de la formation, ou fondateur / co-fondateur.
+    const { data: canManage, error: rightsError } = await serviceClient.rpc("can_manage_course", {
+      p_course_id: course.id,
+      p_uid: user.id,
+    });
+    if (rightsError || canManage !== true) {
+      console.error("Not allowed. Course:", course.id, "Request user:", user.id, rightsError?.message);
       return jsonResponse({ success: false, error: "Vous ne pouvez pas gérer cet étudiant" });
     }
 

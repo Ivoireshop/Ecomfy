@@ -67,7 +67,7 @@ Onglet « Académie » dans `src/pages/FounderDashboard.tsx` : liste avec ordre,
 `/academy` lit `academy_catalog()` ; composants de carte, bloc recommandé et lecteur extraits tels quels (aucun changement visuel). `/student` montre les contenus de l'Académie accessibles. Progression en base (l'ancienne progression locale est abandonnée : 2 vidéos).
 
 ### Lot 5 : achat et Pass Premium
-Achat à l'unité par le parcours existant (`EnrollmentCheckout` → `enrollments` → `student_access`), à vérifier pour une formation sans site vitrine. Abonné Premium : accès direct sans inscription.
+Décision du 10/12 : achat à l'unité **automatique par Ecomfy Pay** (circuit de paiement plateforme, GeniusPay), et **paiement manuel saisi par le fondateur**. Abonné Premium : accès direct sans inscription.
 
 ## Tests et recette
 - Chaque migration : base jetable (rejeu `scripts/replay-migrations.sh`) + tests SQL des droits (fondateur, co-fondateur, marchand, anonyme, abonné Premium, acheteur).
@@ -80,18 +80,25 @@ Achat à l'unité par le parcours existant (`EnrollmentCheckout` → `enrollment
 - [x] **Lot 2** (10/12) : `20261210110000_academy_unified_model.sql` (+ refus de supprimer un contenu qui a des inscriptions, en base) ; test `supabase/tests/academy_unified_model.sql` **54/54** ; migration rejouée deux fois sans doublon.
 - [x] **Lot 3** (10/12) : onglet « Académie » du tableau de bord fondateur (`src/components/founder/FounderAcademyPanel.tsx`, `src/lib/academyAdmin.ts`) : liste, ordre (flèches), mise en avant, suppression, éditeur avec aperçu en direct. Dans « Mes Formations », un contenu d'Académie garde Modules et Élèves ; publication et réglages passent par l'onglet Académie.
 - [x] **Lot 4** (10/12) : `/academy` lit `academy_catalog()` (`src/lib/academyCatalog.ts`) ; carte et bloc recommandé extraits dans `src/components/academy/AcademyCards.tsx` (même rendu, partagé avec l'aperçu) ; progression en base. Tests unitaires 22/22.
-- [ ] **Lot 5** : achat à l'unité, **décision attendue** (voir ci-dessous).
+- [x] **Lot 5** (10/12) : achat par Ecomfy Pay et paiement manuel, détail ci-dessous. Testé sur base jetable ; migration et 7 fonctions sur la dev (11/12), recette du paiement manuel faite ; **achat en ligne non testé en navigateur** ; prod à faire.
 - [x] **Dev** (10/12) : les deux migrations appliquées ; recette Chrome par les menus (ordinateur, tablette 820/1024 px, mobile 390 px). Données de test supprimées. Rien n'est commité ; prod à faire.
 - [x] **Pagination** (10/12) : `/academy` 9 par page (`academy_catalog` filtre, recherche et découpe côté serveur ; `academy_overview` pour les compteurs ; `academy_move` pour l'ordre) ; liste fondateur 10 par page avec recherche.
 - [x] **Fusion de « Mes Formations »** (10/12, demande de l'utilisateur) : une seule liste dans l'onglet Académie (vitrine puis formations « Hors vitrine »), chaque ligne ouvre « Leçons et élèves » ; description courte, devise et lien WhatsApp passés dans l'éditeur. Enregistrer une ancienne formation l'ajoute à la vitrine selon son statut.
 - [x] **Écran Leçons refait** (10/12) : modules repliables, ordre, interrupteur « Visible », fenêtres d'édition, état vide. Plus de durée ni d'aperçu gratuit saisis sur le module (le prix est celui de la formation ; l'aperçu reste coupable s'il était actif). « Obligatoire » porte sur la formation (progression et certificat).
 - [x] Menu latéral : l'entrée active est de nouveau surlignée (défaut antérieur).
 
-Vérification au 10/12 : écran de l'Espace Étudiant (`/student`) pas encore adapté : il liste les formations achetées (`student_access`) mais pas encore les contenus gratuits ou Premium de l'Académie (à faire avec le lot 5).
+### Lot 5 : ce qui est fait
+Migration `20261210120000_academy_course_payments.sql`, test `supabase/tests/academy_course_payments.sql` **36/36** (base jetable).
 
-### Lot 5 : point bloquant constaté
-L'achat à l'unité du LMS repose sur des **liens de paiement** (`payment_links`) affichés à l'acheteur, qui envoie ensuite une preuve ; le propriétaire valide. Or **aucun écran ne permet de créer ces liens** (`PaymentLinksManager` n'est utilisé nulle part et dépend des anciens sites vitrine) : un acheteur ne saurait pas où payer. Défaut antérieur à ce chantier. Options :
-1. paiement automatique par Ecomfy Pay (GeniusPay), accès accordé au paiement confirmé ;
-2. paiement manuel : le fondateur saisit ses numéros Mobile Money dans l'éditeur, l'acheteur envoie sa preuve, le fondateur valide.
+- **Vendu en ligne** : formations d'Académie ou d'un fondateur / co-fondateur, publiées, en FCFA, 200 minimum. Le prix est relu en base (`course_checkout_info`) ; le montant envoyé par le navigateur est seulement comparé. Pas de code promo.
+- **Parcours** : `/enroll/:id` → `process-payment` (type `course_purchase`) → page GeniusPay → `/payment-success`. L'accès est ouvert par `apply_course_purchase` (webhook, `verify-payment`, réconciliation), une seule fois par paiement. Remboursement : `reverse_course_purchase`. Pas de commission d'affiliation (types éligibles inchangés).
+- **Paiement manuel** : onglet Élèves, « Enregistrer un paiement manuel » (moyen, montant, référence, ou « Offert »). La liste des élèves affiche le règlement, avec recherche et pagination par 10.
+- **Droits** : le co-fondateur voit et gère les élèves de toutes les formations. Correctif : un visiteur pouvait créer une inscription déjà « payée ».
+- **Lecteur** (`/student/course/:id`) et certificat : ouverts aussi aux formations gratuites ou incluses dans le Pass Premium.
 
-Limites connues : un co-fondateur ne voit ni ne valide les inscriptions d'une formation du fondateur (règles `enrollments` et fonctions `manage-student-access` / `create-student-account` limitées au propriétaire).
+Restes connus :
+- les formations en EUR / USD et les anciennes formations d'un tiers gardent l'ancien formulaire avec preuve, sans écran pour créer les liens de paiement ;
+- ~~`/student` ne montrait que les formations achetées~~ : depuis le 11/12, les formations gratuites ou Pass Premium **commencées** s'ajoutent à « Mes Formations », avec une étiquette (Acquise, Gratuite, Pass Premium, Accès équipe) et 9 cartes par page ;
+- un achat par un compte créé au téléphone (sans e-mail) ouvre l'accès, mais l'inscription porte une adresse fictive `…@sans-email.invalid`.
+
+Prod, dans l'ordre : les trois migrations `2026121010…12…`, puis les fonctions `process-payment`, `geniuspay-webhook`, `verify-payment`, `reconcile-pending-payments`, `create-student-account`, `manage-student-access`, `generate-certificate`, puis le front.

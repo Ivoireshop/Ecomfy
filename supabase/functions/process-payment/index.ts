@@ -108,8 +108,9 @@ const PaymentSchema = z.object({
   provider: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   promo_code: z.string().nullable().optional(),
-  payment_type: z.enum(["subscription", "credits", "shop_activation", "commission_payment", "shop_subscription"]).default("subscription"),
+  payment_type: z.enum(["subscription", "credits", "shop_activation", "commission_payment", "shop_subscription", "course_purchase"]).default("subscription"),
   shop_id: z.string().nullable().optional(),
+  course_id: z.string().uuid().nullable().optional(),
   plan: z.string().nullable().optional(),
   billing_cycle: z.string().nullable().optional(),
   credits_pack: z.object({
@@ -215,7 +216,34 @@ serveCors("app", async (req) => {
       );
     }
 
-    const { amount, payment_method, user_id, provider, phone, promo_code, payment_type, credits_pack, shop_id, plan, billing_cycle } = validatedData;
+    const { amount, payment_method, user_id, provider, phone, promo_code, payment_type, credits_pack, shop_id, plan, billing_cycle, course_id } = validatedData;
+
+    // Achat d'une formation : la base dit si elle est en vente en ligne, à quel prix, et si le compte l'a déjà.
+    let course: { title: string; price: number } | null = null;
+    if (payment_type === "course_purchase") {
+      const { data: info, error: infoError } = course_id
+        ? await supabase.rpc("course_checkout_info", { p_course_id: course_id, p_user_id: user_id })
+        : { data: null, error: null };
+      if (infoError) {
+        console.error("course_checkout_info failed:", infoError);
+        return new Response(
+          JSON.stringify({ success: false, error: "Vérification de la formation impossible. Réessayez dans un instant." }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (!info?.online) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: info?.reason === "already_access"
+              ? "Vous avez déjà accès à cette formation."
+              : "Cette formation n'est pas en vente en ligne.",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      course = { title: String(info.title), price: Number(info.price) };
+    }
 
     // C6 : le montant et les crédits viennent des tarifs serveur (_shared/pricing.ts), jamais du navigateur.
     let commissionBalanceDue: number | null = null;
@@ -263,7 +291,7 @@ serveCors("app", async (req) => {
     }
 
     const priceCheck = checkAmount(
-      { paymentType: payment_type, plan, billingCycle: billing_cycle, planPrices, creditsPack: credits_pack, commissionBalanceDue, commissionRequireFull },
+      { paymentType: payment_type, plan, billingCycle: billing_cycle, planPrices, creditsPack: credits_pack, commissionBalanceDue, commissionRequireFull, coursePrice: course?.price },
       amount,
     );
     if (!priceCheck.ok) {
@@ -419,7 +447,8 @@ serveCors("app", async (req) => {
     let discountPercentage = 0;
     let promoCodeId: string | null = null;
 
-    if (promo_code) {
+    // Les codes promo de la plateforme visent les abonnements et crédits, pas les formations.
+    if (promo_code && !course) {
       console.log("Validating promo code:", promo_code);
       
       const { data: promoValidation, error: promoError } = await supabase
@@ -496,10 +525,13 @@ serveCors("app", async (req) => {
       : payment_type === 'shop_activation' ? 'shop'
       : payment_type === 'commission_payment' ? 'commission'
       : payment_type === 'shop_subscription' ? 'shopsub'
+      : payment_type === 'course_purchase' ? 'course'
       : 'sub';
     const orderId = `${typePrefix}_${user_id}_${Date.now()}`;
 
-    const description = payment_type === 'shop_activation'
+    const description = course
+      ? `Formation : ${course.title}`.slice(0, 200)
+      : payment_type === 'shop_activation'
       ? "Activation Boutique E-commerce - Ecomfy"
       : payment_type === 'commission_payment'
         ? "Règlement commission Ecomfy"
@@ -550,6 +582,7 @@ serveCors("app", async (req) => {
     const verifiedShopId = payment_type === "shop_subscription" ? targetShopId : shop_id;
     if (verifiedShopId) metadata.shop_id = verifiedShopId;
     if (plan) metadata.plan = plan;
+    if (course) metadata.course_id = course_id;
     // Cycle de facturation (mensuel/annuel) : apply_shop_subscription s'en sert pour la durée, plutôt que de la
     // deviner d'après le montant (les prix sont désormais modifiables).
     if (billing_cycle === "monthly" || billing_cycle === "annual") metadata.billing_cycle = billing_cycle;
@@ -587,12 +620,16 @@ serveCors("app", async (req) => {
       description,
       customer: customerObj,
       metadata,
-      success_url: payment_type === "shop_activation" && shop_id
+      success_url: course
+        ? `${baseReturnUrl}/payment-success?ref=${orderId}&type=course_purchase&course_id=${course_id}`
+        : payment_type === "shop_activation" && shop_id
         ? `${baseReturnUrl}/payment-success?ref=${orderId}&shop_id=${shop_id}&type=shop_activation`
         : payment_type === "shop_subscription" && shop_id
           ? `${baseReturnUrl}/payment-success?ref=${orderId}&shop_id=${shop_id}&type=shop_subscription`
           : `${baseReturnUrl}/payment-success?ref=${orderId}`,
-      error_url: `${baseReturnUrl}/subscription?payment=failed`,
+      error_url: course
+        ? `${baseReturnUrl}/enroll/${course_id}?payment=failed`
+        : `${baseReturnUrl}/subscription?payment=failed`,
     };
 
     console.log("Calling GeniusPay:", { ...geniusPayload, customer: { ...customerObj, phone: customerObj.phone ? `${customerObj.phone.slice(0, 4)}****` : undefined } });

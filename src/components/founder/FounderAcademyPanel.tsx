@@ -231,7 +231,7 @@ export const FounderAcademyPanel = () => {
             <CourseModulesManager courseId={opened.id} />
           </TabsContent>
           <TabsContent value="students" className="mt-5">
-            <CourseStudents courseId={opened.id} courseTitle={opened.title} />
+            <CourseStudents courseId={opened.id} courseTitle={opened.title} price={opened.price} currency={opened.currency || "XOF"} />
           </TabsContent>
         </Tabs>
       </div>
@@ -514,7 +514,7 @@ export const FounderAcademyPanel = () => {
                   {Number(draft.price) > 0 && (
                     <p className="flex items-start gap-1.5 text-[11px] text-amber-300">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                      Contenu payant : accessible aux abonnés du Pass Premium s'il y est inclus. L'achat à l'unité n'a pas encore de mode de paiement branché.
+                      Contenu payant : accessible aux abonnés du Pass Premium s'il y est inclus. L'achat à l'unité passe par Ecomfy Pay (en FCFA, 200 minimum). Un règlement reçu autrement s'enregistre dans l'onglet Élèves.
                     </p>
                   )}
                   <label className="flex items-center justify-between gap-3 rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2">

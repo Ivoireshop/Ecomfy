@@ -142,6 +142,7 @@ serveCors("server", async (req) => {
     // Déclaré au niveau du handler : utilisé après le bloc d'upsert du paiement (H7)
     const isConfirmedPayment = event === "payment.success" || status === "completed" || status === "paid";
     // Vrai uniquement si un paiement local existe et a passé les contrôles anti-fraude
+    let isCoursePurchase = false;
     let localPaymentValidated = false;
     // Vrai si CET appel a fait passer le paiement à « completed » (premier à le confirmer)
     let paymentClaimed = false;
@@ -206,6 +207,8 @@ serveCors("server", async (req) => {
             p_payment_id: refundedPayment.id,
           });
           if (reverseErr) console.warn("Affiliate commission reversal error (non-fatal):", reverseErr);
+          const { error: courseReverseErr } = await supabase.rpc("reverse_course_purchase", { p_payment_id: refundedPayment.id });
+          if (courseReverseErr) console.error("reverse_course_purchase failed:", courseReverseErr);
         }
       } catch (e) {
         console.warn("Affiliate commission reversal failed (non-fatal):", e);
@@ -238,7 +241,8 @@ serveCors("server", async (req) => {
             const existingMeta = (paymentToUpdate.metadata || {}) as Record<string, unknown>;
             const exemptType = existingMeta.payment_type === "shop_activation"
               || existingMeta.payment_type === "commission_payment"
-              || existingMeta.payment_type === "shop_subscription";
+              || existingMeta.payment_type === "shop_subscription"
+              || existingMeta.payment_type === "course_purchase";
             if (!exemptType) {
               console.log("Payment already completed, skipping re-credit:", reference);
               // Rattrape une commission manquée lors d'un passage précédent (idempotent)
@@ -288,6 +292,10 @@ serveCors("server", async (req) => {
             return ack({ success: false, error: "User mismatch", reference }, true);
           }
           localPaymentValidated = true;
+          // Formation : le type vient de NOTRE ligne (jamais du seul retour passerelle), et ses métadonnées sont
+          // conservées, dont course_applied_at qui empêche d'ouvrir deux fois l'accès.
+          const localMeta = (paymentToUpdate.metadata || {}) as Record<string, unknown>;
+          if (localMeta.payment_type === "course_purchase") isCoursePurchase = true;
           validatedPaymentId = paymentToUpdate.id;
         }
 
@@ -302,7 +310,9 @@ serveCors("server", async (req) => {
                   event === "payment.cancelled" ? "cancelled" :
                   event === "payment.expired" ? "expired" :
                   event === "payment.refunded" ? "refunded" : (status || "pending"),
-          metadata,
+          metadata: isCoursePurchase
+            ? { ...(metadata || {}), ...((paymentToUpdate?.metadata || {}) as Record<string, unknown>) }
+            : metadata,
         };
 
         if (paymentToUpdate) {
@@ -366,6 +376,18 @@ serveCors("server", async (req) => {
     if (!localPaymentValidated) {
       console.warn("Confirmed webhook without matching local payment, nothing credited", { reference });
       return ack({ success: false, error: "no_matching_local_payment", reference }, true);
+    }
+
+    if (isCoursePurchase) {
+      const { data: courseResult, error: courseError } = await supabase.rpc("apply_course_purchase", {
+        p_payment_id: validatedPaymentId,
+      });
+      if (courseError || courseResult?.success === false) {
+        // Payé mais accès non ouvert : verify-payment et la réconciliation le rejouent.
+        console.error("apply_course_purchase failed:", { courseError, courseResult, reference });
+        return ack({ success: false, error: "course_access_failed", reference }, true, 500);
+      }
+      return ack({ success: true, applied: true, reference }, true);
     }
 
     const userId = metadata?.user_id;

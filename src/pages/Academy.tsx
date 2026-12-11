@@ -169,7 +169,7 @@ export default function Academy() {
                 className="h-auto min-h-10 max-w-full whitespace-normal rounded-full bg-white text-[#0E7C66] hover:bg-emerald-50 font-bold text-xs gap-2 px-5 py-2.5 shadow-xl"
               >
                 <GraduationCap className="w-4 h-4 shrink-0 text-[#0E7C66]" />
-                <span>Mon Espace Étudiant LMS (Formations VIP & Achetées)</span>
+                <span>Mes formations</span>
               </Button>
             </div>
 

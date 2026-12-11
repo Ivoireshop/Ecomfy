@@ -1,56 +1,74 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Eye, EyeOff, Loader2, Send, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Search, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ListPagination } from "@/components/ListPagination";
+import { usePagedList } from "@/hooks/usePagedList";
 import { supabase } from "@/integrations/supabase/client";
+import { readPage, searchFilter } from "@/lib/pagination";
 
 const errorMessage = (error: unknown, fallback: string) => (error as { message?: string } | null)?.message || fallback;
 
-/** Élèves d'une formation : envoi, renvoi des accès, coupure, suppression. */
-export function CourseStudents({ courseId, courseTitle }: { courseId: string; courseTitle: string }) {
-  type StudentEnrollment = {
-    id: string;
-    student_name: string;
-    student_email: string;
-    payment_status: string;
-    created_at: string;
-  };
+const STUDENTS_PAGE_SIZE = 10;
+const OFFERED = "Offert";
+const PAYMENT_METHODS = ["Wave", "Orange Money", "MTN Mobile Money", "Moov Money", "Espèces", "Virement bancaire", OFFERED];
 
+// RPC de la migration 20261210120000, absente des types générés.
+const db = supabase as unknown as SupabaseClient;
+
+type StudentEnrollment = {
+  id: string;
+  student_name: string;
+  student_email: string;
+  payment_status: string;
+  payment_method: string | null;
+  amount_paid: number | null;
+  transaction_reference: string | null;
+  created_at: string;
+};
+
+function paymentLabel(item: StudentEnrollment, currency: string): string | null {
+  if (!item.payment_method || item.payment_method === "gratuit") return null;
+  const method = item.payment_method === "ecomfy_pay" ? "Ecomfy Pay" : item.payment_method;
+  const unit = currency === "XOF" ? "FCFA" : currency;
+  const amount = item.amount_paid ? `${Number(item.amount_paid).toLocaleString("fr-FR")} ${unit}` : null;
+  return [amount, method, item.transaction_reference && `réf. ${item.transaction_reference}`].filter(Boolean).join(" · ");
+}
+
+/** Élèves d'une formation : paiement manuel et envoi, renvoi des accès, coupure, suppression. */
+export function CourseStudents({ courseId, courseTitle, price, currency }: { courseId: string; courseTitle: string; price: number; currency: string }) {
   const [studentName, setStudentName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
+  const [amount, setAmount] = useState(String(Math.round(price)));
+  const [method, setMethod] = useState(price > 0 ? "" : OFFERED);
+  const [reference, setReference] = useState("");
+  const [search, setSearch] = useState("");
   const [sending, setSending] = useState(false);
-  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
-  const [loadingEnrollments, setLoadingEnrollments] = useState(true);
   const [actionKey, setActionKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    setLoadingEnrollments(true);
-    loadEnrollments();
-  }, [courseId]);
-
-  const loadEnrollments = async () => {
-    try {
-      const { data, error } = await supabase
+  const list = usePagedList<StudentEnrollment>({
+    filterKey: courseId,
+    search,
+    pageSize: STUDENTS_PAGE_SIZE,
+    fetchPage: ({ page, pageSize, search: term }) => {
+      let query = supabase
         .from("enrollments")
-        .select("id, student_name, student_email, payment_status, created_at")
-        .eq("course_id", courseId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setEnrollments((data || []) as StudentEnrollment[]);
-    } catch (error) {
-      console.error(error);
-      toast.error("Impossible de charger les étudiants");
-    } finally {
-      setLoadingEnrollments(false);
-    }
-  };
+        .select("id, student_name, student_email, payment_status, payment_method, amount_paid, transaction_reference, created_at", { count: "exact" })
+        .eq("course_id", courseId);
+      const filter = searchFilter(["student_name", "student_email", "transaction_reference"], term);
+      if (filter) query = query.or(filter);
+      const ordered = query.order("created_at", { ascending: false }).order("id");
+      return readPage<StudentEnrollment>(page, pageSize, (from, to) => ordered.range(from, to));
+    },
+  });
 
   const getStatusBadge = (paymentStatus: string) => {
     if (paymentStatus === "paid") {
@@ -64,6 +82,9 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
     return <Badge variant="secondary">En attente</Badge>;
   };
 
+  const offered = method === OFFERED;
+  const unit = currency === "XOF" ? "FCFA" : currency;
+
   const handleSend = async () => {
     const trimmedName = studentName.trim();
     const trimmedEmail = studentEmail.trim().toLowerCase();
@@ -73,30 +94,29 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
       return;
     }
 
-    const existingEnrollment = enrollments.find(
-      (enrollment) => enrollment.student_email.trim().toLowerCase() === trimmedEmail
-    );
-
-    if (existingEnrollment) {
-      toast.error("Cet étudiant est déjà inscrit. Utilisez les actions à droite pour gérer son accès.");
+    if (!method) {
+      toast.error("Choisissez le moyen de paiement");
+      return;
+    }
+    const paid = offered ? 0 : Number(amount);
+    if (!offered && !(paid > 0)) {
+      toast.error("Indiquez le montant reçu");
       return;
     }
 
     setSending(true);
     try {
-      const { data: enrollment, error: insertError } = await supabase
-        .from("enrollments")
-        .insert({
-          course_id: courseId,
-          student_name: trimmedName,
-          student_email: trimmedEmail,
-          payment_status: "paid",
-          validated_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
+      const { data: recorded, error: recordError } = await db.rpc("record_manual_course_payment", {
+        p_course_id: courseId,
+        p_student_name: trimmedName,
+        p_student_email: trimmedEmail,
+        p_amount: paid,
+        p_method: method,
+        p_reference: reference.trim() || null,
+      });
 
-      if (insertError) throw insertError;
+      if (recordError) throw recordError;
+      const enrollment = { id: (recorded as { enrollment_id: string }).enrollment_id };
 
       const response = await supabase.functions.invoke("create-student-account", {
         body: {
@@ -121,7 +141,8 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
 
       setStudentName("");
       setStudentEmail("");
-      loadEnrollments();
+      setReference("");
+      list.reload();
     } catch (error) {
       toast.error(errorMessage(error, "Erreur lors de l'envoi"));
       console.error(error);
@@ -168,7 +189,7 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
       }
 
       toast.success(successMessage || result.message || "Action effectuée");
-      loadEnrollments();
+      list.reload();
     } catch (error) {
       toast.error(errorMessage(error, "Action impossible"));
       console.error(error);
@@ -226,10 +247,10 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
-            Envoyer cette formation
+            Enregistrer un paiement manuel
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Ajoutez un étudiant à <strong>{courseTitle}</strong>, puis gérez ensuite son accès directement depuis la liste.
+            Règlement reçu hors de la plateforme pour <strong>{courseTitle}</strong> : l'accès est ouvert et envoyé par e-mail.
           </p>
         </CardHeader>
         <CardContent>
@@ -251,6 +272,35 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
                 onChange={(e) => setStudentEmail(e.target.value)}
               />
             </div>
+            <div className="space-y-2">
+              <Label>Moyen de paiement</Label>
+              <Select value={method} onValueChange={setMethod}>
+                <SelectTrigger aria-label="Moyen de paiement"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_METHODS.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="manual-amount">Montant reçu ({unit})</Label>
+              <Input
+                id="manual-amount"
+                inputMode="numeric"
+                disabled={offered}
+                value={offered ? "0" : amount}
+                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="manual-reference">Référence (facultatif)</Label>
+              <Input
+                id="manual-reference"
+                placeholder="Numéro de transaction ou de reçu"
+                maxLength={100}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </div>
           </div>
           <Button
             className="mt-4"
@@ -260,7 +310,7 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
             {sending ? (
               <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Envoi en cours...</>
             ) : (
-              <><Send className="h-4 w-4 mr-2" /> Envoyer la formation</>
+              <><Send className="h-4 w-4 mr-2" /> Enregistrer et envoyer l'accès</>
             )}
           </Button>
         </CardContent>
@@ -268,24 +318,35 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
 
       <div>
         <h3 className="text-lg font-semibold mb-2">
-          Étudiants inscrits ({enrollments.length})
+          Étudiants inscrits ({list.total})
         </h3>
         <p className="text-sm text-muted-foreground mb-4">
           Vous pouvez renvoyer les accès, couper l'accès, le réactiver ou supprimer l'étudiant de cette formation.
         </p>
-        {loadingEnrollments ? (
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" aria-label="Rechercher un étudiant" placeholder="Nom, e-mail ou référence" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        {list.loading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
-        ) : enrollments.length === 0 ? (
+        ) : list.error ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              Aucun étudiant inscrit à cette formation
+              Impossible de charger les étudiants.{" "}
+              <Button variant="link" className="p-0 h-auto" onClick={list.reload}>Réessayer</Button>
+            </CardContent>
+          </Card>
+        ) : list.rows.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              {list.search ? "Aucun étudiant ne correspond à cette recherche" : "Aucun étudiant inscrit à cette formation"}
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-3">
-            {enrollments.map((enrollment) => (
+            {list.rows.map((enrollment) => (
               <Card key={enrollment.id}>
                 <CardContent className="py-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <div className="min-w-0">
@@ -294,6 +355,9 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
                     <div className="text-xs text-muted-foreground mt-1">
                       Ajouté le {format(new Date(enrollment.created_at), "dd MMM yyyy", { locale: fr })}
                     </div>
+                    {paymentLabel(enrollment, currency) && (
+                      <div className="text-xs text-muted-foreground mt-1 break-words">{paymentLabel(enrollment, currency)}</div>
+                    )}
                   </div>
 
                   <div className="flex flex-col items-start gap-2 xl:items-end">
@@ -368,6 +432,7 @@ export function CourseStudents({ courseId, courseTitle }: { courseId: string; co
             ))}
           </div>
         )}
+        <ListPagination page={list.page} pageSize={list.pageSize} total={list.total} onPageChange={list.setPage} disabled={list.loading} />
       </div>
     </div>
   );

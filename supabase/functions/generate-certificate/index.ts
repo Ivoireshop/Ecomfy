@@ -317,7 +317,16 @@ serveCors("app", async (req) => {
 
     const accessExpired =
       !!access?.access_expires_at && new Date(access.access_expires_at) < new Date();
-    if (!access || !access.is_active || accessExpired) {
+    let hasAccess = !!access && access.is_active && !accessExpired;
+    if (!hasAccess) {
+      // Académie : formation gratuite ou incluse dans le Pass Premium, sans ligne student_access.
+      const { data: academyAccess } = await supabaseClient.rpc("academy_has_access", {
+        p_course_id: courseId,
+        p_uid: user.id,
+      });
+      hasAccess = academyAccess === true;
+    }
+    if (!hasAccess) {
       return new Response(
         JSON.stringify({ error: "Vous n'avez pas accès à cette formation" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
