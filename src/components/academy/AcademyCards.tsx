@@ -10,18 +10,31 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { academyPrimaryLabel, isPlayableInViewer, thumbnailOf, type TutorialVideo } from "@/lib/academyCatalog";
+import { academyPriceLabel, academyPrimaryLabel, isAcademyCourse, isPlayableInViewer, isTeamAccess, thumbnailOf, type TutorialVideo } from "@/lib/academyCatalog";
 
 // Blocs de la vitrine /academy, partagés avec l'aperçu de l'éditeur fondateur : un seul rendu.
+
+function TeamAccessBadge() {
+  return (
+    <Badge
+      className="bg-violet-600 text-white hover:bg-violet-600 text-[11px] font-bold border-none shadow-sm"
+      title="Ouvert par vos droits de fondateur : les marchands doivent acheter ce contenu."
+    >
+      Accès équipe
+    </Badge>
+  );
+}
 
 interface FeaturedProps {
   video: TutorialVideo;
   onOpen: (video: TutorialVideo) => void;
   onAction: (url: string) => void;
+  /** Spectateur fondateur ou co-fondateur : signale les contenus payants ouverts par ses droits. */
+  isAdmin?: boolean;
 }
 
 /** « Tutoriel Officiel Recommandé ». */
-export function AcademyFeaturedCard({ video, onOpen, onAction }: FeaturedProps) {
+export function AcademyFeaturedCard({ video, onOpen, onAction, isAdmin = false }: FeaturedProps) {
   const featuredVideo = video;
   const featuredThumbnail = thumbnailOf(video);
   const durationSuffix = video.duration ? ` (${video.duration})` : "";
@@ -31,6 +44,7 @@ export function AcademyFeaturedCard({ video, onOpen, onAction }: FeaturedProps) 
         <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3 py-1 rounded-full text-xs">
           ⭐ Tutoriel Officiel Recommandé
         </Badge>
+        {isTeamAccess(video, isAdmin) && <TeamAccessBadge />}
         {featuredVideo.duration && (
           <span className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
             <Clock className="w-3.5 h-3.5" />
@@ -125,10 +139,11 @@ interface CardProps {
   saving?: boolean;
   onOpen: (video: TutorialVideo) => void;
   onToggle: (video: TutorialVideo) => void;
+  isAdmin?: boolean;
 }
 
 /** Carte du catalogue. */
-export function AcademyVideoCard({ video, saving = false, onOpen, onToggle }: CardProps) {
+export function AcademyVideoCard({ video, saving = false, onOpen, onToggle, isAdmin = false }: CardProps) {
   const isCompleted = video.completed;
   const thumbnail = thumbnailOf(video);
   return (
@@ -155,7 +170,7 @@ export function AcademyVideoCard({ video, saving = false, onOpen, onToggle }: Ca
               {video.hasAccess ? (
                 <>
                   <GraduationCap className="w-8 h-8 opacity-70" />
-                  <span className="text-xs font-semibold">{video.lessonCount > 1 ? "Formation" : "Tutoriel"}</span>
+                  <span className="text-xs font-semibold">{isAcademyCourse(video) ? "Formation" : "Tutoriel"}</span>
                 </>
               ) : (
                 <>
@@ -197,6 +212,15 @@ export function AcademyVideoCard({ video, saving = false, onOpen, onToggle }: Ca
               </Badge>
             )}
           </div>
+
+          {isAcademyCourse(video) && (
+            <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
+              <Badge className="bg-white text-slate-900 hover:bg-white text-[11px] font-bold border-none shadow-sm">
+                {academyPriceLabel(video)}
+              </Badge>
+              {isTeamAccess(video, isAdmin) && <TeamAccessBadge />}
+            </div>
+          )}
 
           {/* Duration Badge Bottom */}
           {video.duration && (

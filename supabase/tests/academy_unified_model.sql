@@ -133,6 +133,17 @@ BEGIN
   PERFORM pg_temp.chk('ordre d''affichage respecté', j->0->>'academy_key' = 'vid-ecomfy-config-main', j->0->>'academy_key');
 
   -- 3. Pass Premium
+  -- Formations / tutoriels (20261211100000) : les deux listes se complètent sans se recouvrir.
+  PERFORM pg_temp.chk('types : formations + tutoriels = tout',
+    jsonb_array_length(pg_temp.q_as(v_m, 'SELECT * FROM public.academy_catalog(p_kind => ''course'')'))
+    + jsonb_array_length(pg_temp.q_as(v_m, 'SELECT * FROM public.academy_catalog(p_kind => ''tutorial'')'))
+    = jsonb_array_length(pg_temp.q_as(v_m, 'SELECT * FROM public.academy_catalog()')));
+  PERFORM pg_temp.chk('types : payante rangée en formation',
+    pg_temp.row_of(pg_temp.q_as(v_m, 'SELECT * FROM public.academy_catalog(p_kind => ''course'')'), 't-p') IS NOT NULL);
+  PERFORM pg_temp.chk('types : aucun tutoriel payant ni à plusieurs leçons',
+    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.q_as(v_m, 'SELECT * FROM public.academy_catalog(p_kind => ''tutorial'')')) e
+                 WHERE (e->>'price')::numeric > 0 OR (e->>'lesson_count')::int > 1));
+
   r := pg_temp.row_of(pg_temp.q_as(v_p, 'SELECT * FROM public.academy_catalog()'), 't-p');
   PERFORM pg_temp.chk('Premium actif : accès à la payante incluse', (r->>'has_access')::bool AND r->>'video_url' IS NOT NULL, r::text);
   r := pg_temp.row_of(pg_temp.q_as(v_p, 'SELECT * FROM public.academy_catalog()'), 't-q');

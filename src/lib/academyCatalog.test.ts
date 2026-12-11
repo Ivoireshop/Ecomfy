@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  academyPriceLabel,
+  isAcademyCourse,
+  isTeamAccess,
   isPlayableInViewer,
   overviewProgress,
   thumbnailOf,
@@ -103,5 +106,29 @@ describe("overviewProgress", () => {
   });
   it("aucun contenu ouvert : 0 %", () => {
     expect(overviewProgress({ open: 0, completed: 0 })).toBe(0);
+  });
+});
+
+describe("Nos formations", () => {
+  it("range les contenus payants ou à plusieurs leçons parmi les formations", () => {
+    expect(isAcademyCourse({ price: 0, lessonCount: 1 })).toBe(false);
+    expect(isAcademyCourse({ price: 0, lessonCount: 0 })).toBe(false);
+    expect(isAcademyCourse({ price: 500, lessonCount: 1 })).toBe(true);
+    expect(isAcademyCourse({ price: 0, lessonCount: 3 })).toBe(true);
+  });
+
+  it("affiche le prix ou « Gratuite »", () => {
+    expect(academyPriceLabel({ price: 0, currency: "XOF" })).toBe("Gratuite");
+    expect(academyPriceLabel({ price: 500, currency: "XOF" })).toBe("500 FCFA");
+    expect(academyPriceLabel({ price: 40, currency: "EUR" })).toBe("40 EUR");
+  });
+});
+
+describe("Accès équipe", () => {
+  it("ne signale que les contenus payants ouverts à un administrateur", () => {
+    expect(isTeamAccess({ price: 500, hasAccess: true }, true)).toBe(true);
+    expect(isTeamAccess({ price: 500, hasAccess: true }, false)).toBe(false); // acheteur ou abonné Premium
+    expect(isTeamAccess({ price: 0, hasAccess: true }, true)).toBe(false);
+    expect(isTeamAccess({ price: 500, hasAccess: false }, true)).toBe(false);
   });
 });

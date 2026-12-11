@@ -45,6 +45,7 @@ import {
 } from "@/lib/academyCatalog";
 import { ListPagination } from "@/components/ListPagination";
 import { usePagedList } from "@/hooks/usePagedList";
+import { fetchMyCourseRights } from "@/lib/courseRights";
 import { AcademyFeaturedCard, AcademyVideoCard } from "@/components/academy/AcademyCards";
 
 export default function Academy() {
@@ -60,12 +61,20 @@ export default function Academy() {
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [openedVideo, setOpenedVideo] = useState<TutorialVideo | null>(null);
   const [savingIds, setSavingIds] = useState<string[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   // Coches en cours d'enregistrement, affichées tout de suite (la page et la synthèse sont relues ensuite).
   const [pendingDone, setPendingDone] = useState<Record<string, boolean>>({});
 
   // Grille paginée par le serveur : catégorie et recherche filtrent avant le découpage en pages.
+  // Deux sections, chacune avec sa pagination ; catégorie et recherche s'appliquent aux deux.
   const list = usePagedList<TutorialVideo>({
-    fetchPage: ({ page, pageSize, search }) => fetchAcademyPage({ category: selectedCategory, search, page, pageSize }),
+    fetchPage: ({ page, pageSize, search }) => fetchAcademyPage({ category: selectedCategory, kind: "tutorial", search, page, pageSize }),
+    filterKey: selectedCategory,
+    search: searchQuery,
+    pageSize: ACADEMY_PAGE_SIZE,
+  });
+  const courseList = usePagedList<TutorialVideo>({
+    fetchPage: ({ page, pageSize, search }) => fetchAcademyPage({ category: selectedCategory, kind: "course", search, page, pageSize }),
     filterKey: selectedCategory,
     search: searchQuery,
     pageSize: ACADEMY_PAGE_SIZE,
@@ -86,10 +95,15 @@ export default function Academy() {
     void loadOverview();
   }, [loadOverview]);
 
+  useEffect(() => {
+    void fetchMyCourseRights().then((rights) => setIsAdmin(rights.isAdmin));
+  }, []);
+
   const withPending = (video: TutorialVideo): TutorialVideo =>
     video.id in pendingDone ? { ...video, completed: pendingDone[video.id] } : video;
 
   const videos = list.rows.map(withPending);
+  const courses = courseList.rows.map(withPending);
   const featuredVideo = overview.featured ? withPending(overview.featured) : undefined;
   const activeVideo = openedVideo ? withPending(openedVideo) : null;
   const setActiveVideo = (video: TutorialVideo | null) => setOpenedVideo(video);
@@ -115,6 +129,7 @@ export default function Academy() {
       await markAcademyLesson(video.lessonId, next);
       await loadOverview();
       list.reload();
+      courseList.reload();
     } catch (err) {
       console.error("Erreur de sauvegarde de la progression", err);
       setPendingDone((p) => ({ ...p, [video.id]: !next }));
@@ -130,8 +145,17 @@ export default function Academy() {
     gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const loading = list.loading;
-  const loadError = !!list.error;
+  const coursesRef = useRef<HTMLDivElement>(null);
+  const changeCoursePage = (page: number) => {
+    courseList.setPage(page);
+    coursesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const loading = list.loading || courseList.loading;
+  const loadError = !!list.error || !!courseList.error;
+  const hasCourses = courseList.total > 0;
+  // Sans aucun tutoriel mais avec des formations, la section des tutoriels n'a rien à dire.
+  const showTutorials = loading || loadError || list.total > 0 || !hasCourses;
   const progressPercent = overviewProgress(overview);
 
   return (
@@ -180,8 +204,8 @@ export default function Academy() {
                   <BookOpen className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-emerald-100 font-medium">Tutoriels disponibles</p>
-                  <p className="text-lg font-bold text-white">{overviewLoading ? "…" : `${overview.published} Vidéos Pro`}</p>
+                  <p className="text-xs text-emerald-100 font-medium">Formations & tutoriels</p>
+                  <p className="text-lg font-bold text-white">{overviewLoading ? "…" : `${overview.published} disponibles`}</p>
                 </div>
               </div>
 
@@ -213,7 +237,7 @@ export default function Academy() {
 
         {/* Featured Video Highlight Card */}
         {featuredVideo && (
-          <AcademyFeaturedCard video={featuredVideo} onOpen={openVideo} onAction={(url) => navigate(url)} />
+          <AcademyFeaturedCard isAdmin={isAdmin} video={featuredVideo} onOpen={openVideo} onAction={(url) => navigate(url)} />
         )}
 
         {/* Filter & Search Toolbar */}
@@ -228,7 +252,7 @@ export default function Academy() {
                   : "bg-slate-100 dark:bg-slate-800 text-muted-foreground hover:text-foreground"
               }`}
             >
-              Toutes les Vidéos ({overview.listed})
+              Tout ({overview.listed})
             </button>
 
             <button
@@ -273,7 +297,7 @@ export default function Academy() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Rechercher un tutoriel..."
+              placeholder="Rechercher un titre..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 rounded-xl text-xs"
@@ -281,7 +305,34 @@ export default function Academy() {
           </div>
         </div>
 
+        {/* Nos formations : payantes ou à plusieurs leçons */}
+        {!loading && !loadError && hasCourses && (
+          <div ref={coursesRef} className="space-y-6 scroll-mt-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-lg font-space font-bold text-foreground flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-[#0E7C66]" />
+                Nos formations
+              </h3>
+              <span className="text-xs text-muted-foreground font-medium">{courseList.total} formation(s)</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {courses.map((video) => (
+                <AcademyVideoCard
+                  isAdmin={isAdmin}
+                  key={video.id}
+                  video={video}
+                  saving={savingIds.includes(video.id)}
+                  onOpen={openVideo}
+                  onToggle={(v) => void toggleVideoCompleted(v)}
+                />
+              ))}
+            </div>
+            <ListPagination page={courseList.page} pageSize={courseList.pageSize} total={courseList.total} onPageChange={changeCoursePage} />
+          </div>
+        )}
+
         {/* Video Cards Grid */}
+        {showTutorials && (
         <div ref={gridRef} className="space-y-6 scroll-mt-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-space font-bold text-foreground flex items-center gap-2">
@@ -305,7 +356,7 @@ export default function Academy() {
               <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <h4 className="text-base font-bold text-foreground">Impossible de charger les tutoriels</h4>
               <p className="text-xs text-muted-foreground mt-1">Vérifiez votre connexion puis réessayez.</p>
-              <Button variant="outline" onClick={() => list.reload()} className="mt-4 rounded-xl text-xs">
+              <Button variant="outline" onClick={() => { list.reload(); courseList.reload(); }} className="mt-4 rounded-xl text-xs">
                 Réessayer
               </Button>
             </div>
@@ -331,6 +382,7 @@ export default function Academy() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {videos.map((video) => (
                 <AcademyVideoCard
+                  isAdmin={isAdmin}
                   key={video.id}
                   video={video}
                   saving={savingIds.includes(video.id)}
@@ -343,6 +395,7 @@ export default function Academy() {
 
           <ListPagination page={list.page} pageSize={list.pageSize} total={list.total} onPageChange={changePage} disabled={loading} />
         </div>
+        )}
 
         {/* Bottom Help Banner */}
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">

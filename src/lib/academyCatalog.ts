@@ -119,6 +119,23 @@ export function toTutorialVideo(row: AcademyCatalogRow): TutorialVideo {
   };
 }
 
+export type AcademyKind = "course" | "tutorial";
+
+/** Rangé dans « Nos formations » : payant, ou plusieurs leçons. Même règle que academy_catalog(p_kind). */
+export function isAcademyCourse(video: Pick<TutorialVideo, "price" | "lessonCount">): boolean {
+  return video.price > 0 || video.lessonCount > 1;
+}
+
+/** Contenu payant ouvert à un fondateur ou co-fondateur par ses droits : un marchand, lui, le verrait fermé. */
+export function isTeamAccess(video: Pick<TutorialVideo, "price" | "hasAccess">, isAdmin: boolean): boolean {
+  return isAdmin && video.hasAccess && video.price > 0;
+}
+
+export function academyPriceLabel(video: Pick<TutorialVideo, "price" | "currency">): string {
+  if (video.price <= 0) return "Gratuite";
+  return `${video.price.toLocaleString("fr-FR")} ${video.currency === "XOF" ? "FCFA" : video.currency}`;
+}
+
 /** Lisible directement dans le lecteur de la vitrine (tutoriel d'une leçon YouTube accessible). */
 export function isPlayableInViewer(video: TutorialVideo): boolean {
   return !video.comingSoon && video.hasAccess && !!video.youtubeId && !!video.lessonId;
@@ -161,6 +178,7 @@ const db = supabase as unknown as SupabaseClient;
 
 export async function fetchAcademyPage(args: {
   category: AcademyCategory | "all";
+  kind?: AcademyKind;
   search: string;
   page: number;
   pageSize: number;
@@ -171,6 +189,8 @@ export async function fetchAcademyPage(args: {
     p_search: args.search.trim() || null,
     p_limit: args.pageSize,
     p_offset: from,
+    // Absent sans filtre : l'appel reste valable sur une base sans la migration 20261211100000.
+    ...(args.kind ? { p_kind: args.kind } : {}),
   });
   if (error) throw error;
   const rows = (data ?? []) as AcademyCatalogRow[];

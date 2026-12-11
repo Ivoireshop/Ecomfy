@@ -80,7 +80,7 @@ Décision du 10/12 : achat à l'unité **automatique par Ecomfy Pay** (circuit d
 - [x] **Lot 2** (10/12) : `20261210110000_academy_unified_model.sql` (+ refus de supprimer un contenu qui a des inscriptions, en base) ; test `supabase/tests/academy_unified_model.sql` **54/54** ; migration rejouée deux fois sans doublon.
 - [x] **Lot 3** (10/12) : onglet « Académie » du tableau de bord fondateur (`src/components/founder/FounderAcademyPanel.tsx`, `src/lib/academyAdmin.ts`) : liste, ordre (flèches), mise en avant, suppression, éditeur avec aperçu en direct. Dans « Mes Formations », un contenu d'Académie garde Modules et Élèves ; publication et réglages passent par l'onglet Académie.
 - [x] **Lot 4** (10/12) : `/academy` lit `academy_catalog()` (`src/lib/academyCatalog.ts`) ; carte et bloc recommandé extraits dans `src/components/academy/AcademyCards.tsx` (même rendu, partagé avec l'aperçu) ; progression en base. Tests unitaires 22/22.
-- [x] **Lot 5** (10/12) : achat par Ecomfy Pay et paiement manuel, détail ci-dessous. Testé sur base jetable ; migration et 7 fonctions sur la dev (11/12), recette du paiement manuel faite ; **achat en ligne non testé en navigateur** ; prod à faire.
+- [x] **Lot 5** (10/12) : achat par Ecomfy Pay et paiement manuel, détail ci-dessous. Testé sur base jetable ; migration et 7 fonctions sur la dev (11/12), recette du paiement manuel faite ; achat en ligne testé en sandbox avec un compte marchand (11/12) ; prod à faire.
 - [x] **Dev** (10/12) : les deux migrations appliquées ; recette Chrome par les menus (ordinateur, tablette 820/1024 px, mobile 390 px). Données de test supprimées. Rien n'est commité ; prod à faire.
 - [x] **Pagination** (10/12) : `/academy` 9 par page (`academy_catalog` filtre, recherche et découpe côté serveur ; `academy_overview` pour les compteurs ; `academy_move` pour l'ordre) ; liste fondateur 10 par page avec recherche.
 - [x] **Fusion de « Mes Formations »** (10/12, demande de l'utilisateur) : une seule liste dans l'onglet Académie (vitrine puis formations « Hors vitrine »), chaque ligne ouvre « Leçons et élèves » ; description courte, devise et lien WhatsApp passés dans l'éditeur. Enregistrer une ancienne formation l'ajoute à la vitrine selon son statut.
@@ -102,3 +102,6 @@ Restes connus :
 - un achat par un compte créé au téléphone (sans e-mail) ouvre l'accès, mais l'inscription porte une adresse fictive `…@sans-email.invalid`.
 
 Prod, dans l'ordre : les trois migrations `2026121010…12…`, puis les fonctions `process-payment`, `geniuspay-webhook`, `verify-payment`, `reconcile-pending-payments`, `create-student-account`, `manage-student-access`, `generate-certificate`, puis le front.
+
+### Section « Nos formations » (11/12)
+La vitrine `/academy` a deux listes paginées : « Nos formations » (payantes ou à plusieurs leçons, prix sur la carte) puis les tutoriels. Migration `20261211100000_academy_catalog_kind.sql` (paramètre `p_kind`), sur la dev. Prod : cette migration après les trois autres, **avant** le front.
