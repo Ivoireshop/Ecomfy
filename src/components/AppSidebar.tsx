@@ -213,16 +213,14 @@ export function AppSidebar() {
           </div>
 
           {/* Footer */}
-          <SidebarGroup className="mt-auto pb-4">
-            <div className="mx-3 pt-3 border-t border-slate-100">
-              <NavSection items={bottomItems} isCollapsed={isCollapsed} />
-              <SidebarGroupContent>
-                <div className={isCollapsed ? "flex flex-col items-center gap-2 mt-4" : "flex items-center justify-between gap-2 mt-4"}>
-                  <LanguageSelector />
-                </div>
-              </SidebarGroupContent>
+          {/* Pas de marge horizontale ici : les entrées du bas s'alignent sur celles du haut. */}
+          <div className="mt-auto pb-4">
+            <div className="mx-3 border-t border-slate-100" />
+            <NavSection items={bottomItems} isCollapsed={isCollapsed} />
+            <div className={isCollapsed ? "flex justify-center" : "flex pl-1.5"}>
+              <LanguageSelector showLabel={!isCollapsed} />
             </div>
-          </SidebarGroup>
+          </div>
         </TooltipProvider>
       </SidebarContent>
     </Sidebar>

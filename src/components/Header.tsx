@@ -27,7 +27,7 @@ export function Header({ inApp = false }: { inApp?: boolean } = {}) {
     { label: "IA Créative", href: "/#ai" },
     { label: "Marketing", href: "/#marketing" },
     { label: "Finance", href: "/#finance" },
-    { label: "ConnectUs 🌐", href: "/#connectus", isNew: true },
+    { label: "ConnectUs", href: "/#connectus", isNew: true },
     { label: "Tarifs", href: "/#pricing" },
   ];
 

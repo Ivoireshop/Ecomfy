@@ -16,6 +16,15 @@
     overflow-wrap: break-word;
     word-wrap: break-word;
   }
+  /* À l'ouverture d'un menu ou d'une fenêtre, <body> reçoit `overflow: hidden` et une marge de compensation.
+     Avec `overflow-x: clip` sur <html>, la barre de défilement reste en place : la marge décalerait la page,
+     et `overflow: hidden` décrocherait les éléments `sticky` (menu latéral) dès que la page est défilée.
+     La molette et le tactile restent bloqués par le composant lui-même. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
   /* Seuls les jetons techniques peuvent être coupés n'importe où. Ailleurs, `anywhere` réduit la largeur minimale
      à un caractère et écrase les colonnes (tableaux, flex) lettre par lettre : on hérite de break-word du body.
      Pour une URL ou un e-mail long, utiliser `break-all` ou `.overflow-wrap-anywhere` sur l'élément. */
