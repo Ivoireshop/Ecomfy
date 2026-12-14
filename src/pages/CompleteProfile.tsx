@@ -12,23 +12,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Sparkles, CheckCircle2, PhoneCall, ShieldCheck, UserCheck, MessageSquare } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
+import { PHONE_COUNTRIES } from "@/lib/phoneCountries";
 
-const AFRICAN_COUNTRIES = [
-  { code: "CI", name: "Côte d'Ivoire", prefix: "+225", flag: "🇨🇮" },
-  { code: "SN", name: "Sénégal", prefix: "+221", flag: "🇸🇳" },
-  { code: "CM", name: "Cameroun", prefix: "+237", flag: "🇨🇲" },
-  { code: "ML", name: "Mali", prefix: "+223", flag: "🇲🇱" },
-  { code: "BF", name: "Burkina Faso", prefix: "+226", flag: "🇧🇫" },
-  { code: "TG", name: "Togo", prefix: "+228", flag: "🇹🇬" },
-  { code: "BJ", name: "Bénin", prefix: "+229", flag: "🇧🇯" },
-  { code: "GA", name: "Gabon", prefix: "+241", flag: "🇬🇦" },
-  { code: "CG", name: "Congo", prefix: "+242", flag: "🇨🇬" },
-  { code: "CD", name: "RDC", prefix: "+243", flag: "🇨🇩" },
-  { code: "GN", name: "Guinée", prefix: "+224", flag: "🇬🇳" },
-  { code: "MA", name: "Maroc", prefix: "+212", flag: "🇲🇦" },
-  { code: "TN", name: "Tunisie", prefix: "+216", flag: "🇹🇳" },
-  { code: "FR", name: "France", prefix: "+33", flag: "🇫🇷" },
-];
+// Liste commune avec le sélecteur de téléphone ; un seul pays par indicatif
+// (le sélecteur utilise l'indicatif comme valeur, ex. +1 = Canada et États-Unis).
+const COUNTRIES = PHONE_COUNTRIES.filter(
+  (c, i, all) => all.findIndex((x) => x.dial === c.dial) === i,
+).map((c) => ({ code: c.code, name: c.name, prefix: c.dial, flag: c.flag }));
+// Indicatifs les plus longs d'abord, pour retrouver le bon pays à partir d'un numéro complet
+const COUNTRIES_BY_PREFIX_LENGTH = [...COUNTRIES].sort((a, b) => b.prefix.length - a.prefix.length);
 
 export default function CompleteProfile() {
   const navigate = useNavigate();
@@ -90,7 +82,7 @@ export default function CompleteProfile() {
 
       if (dbProfile?.phone) {
         // If phone has prefix e.g. +225 0708091011
-        const matchedCountry = AFRICAN_COUNTRIES.find((c) => dbProfile.phone?.startsWith(c.prefix));
+        const matchedCountry = COUNTRIES_BY_PREFIX_LENGTH.find((c) => dbProfile.phone?.startsWith(c.prefix));
         if (matchedCountry) {
           setCountryPrefix(matchedCountry.prefix);
           setPhoneNumber(dbProfile.phone.replace(matchedCountry.prefix, "").trim());
@@ -234,7 +226,7 @@ export default function CompleteProfile() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {AFRICAN_COUNTRIES.map((c) => (
+                      {COUNTRIES.map((c) => (
                         <SelectItem key={c.code} value={c.prefix} className="text-xs">
                           {c.flag} {c.prefix} ({c.name})
                         </SelectItem>

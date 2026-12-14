@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Sparkles, Clock, Star } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { Price, CurrencyNotice } from "@/components/currency/ConvertedPrice";
 
 interface SingleProductCheckoutSectionProps {
   settings: SingleProductCheckoutSectionSettings;
@@ -143,11 +144,11 @@ export const SingleProductCheckoutSection: React.FC<SingleProductCheckoutSection
               <div className="flex items-baseline gap-2">
                 {targetProduct.compare_at_price > targetProduct.price && (
                   <span className="text-slate-400 line-through text-sm">
-                    {targetProduct.compare_at_price.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}
+                    <Price amount={targetProduct.compare_at_price} currency={targetProduct.currency}>{targetProduct.compare_at_price.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}</Price>
                   </span>
                 )}
                 <span className="text-2xl font-black text-amber-400 font-space">
-                  {targetProduct.price.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}
+                  <Price amount={targetProduct.price} currency={targetProduct.currency}>{targetProduct.price.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}</Price>
                 </span>
               </div>
             </div>
@@ -233,8 +234,9 @@ export const SingleProductCheckoutSection: React.FC<SingleProductCheckoutSection
                     <div className="ml-auto text-right">
                       <span className="text-xs text-slate-500 block">Total</span>
                       <span className="text-lg font-extrabold text-slate-900 font-space">
-                        {totalPrice.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}
+                        <Price amount={totalPrice} currency={targetProduct.currency}>{totalPrice.toLocaleString("fr-FR")} {targetProduct.currency || "FCFA"}</Price>
                       </span>
+                      <CurrencyNotice amount={totalPrice} currency={targetProduct.currency} />
                     </div>
                   </div>
                 </div>

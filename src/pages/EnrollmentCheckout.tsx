@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,11 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Upload, CreditCard } from "lucide-react";
+import { Loader2, CreditCard, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { useEffect } from "react";
 import { PhoneInput } from "@/components/shop/PhoneInput";
 import { normalizeToE164 } from "@/lib/phoneCountries";
 import { useAuthReady } from "@/hooks/useAuthReady";
+import { courseCheckoutInfo, startCoursePurchase, type CourseCheckoutInfo } from "@/lib/coursePurchase";
 
 interface Course {
   id: string;
@@ -36,6 +37,9 @@ export default function EnrollmentCheckout() {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [checkout, setCheckout] = useState<CourseCheckoutInfo | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [searchParams] = useSearchParams();
 
   const [enrollmentForm, setEnrollmentForm] = useState({
     student_name: "",
@@ -53,7 +57,40 @@ export default function EnrollmentCheckout() {
 
   // Utilisateur connecté : nom et e-mail préremplis, sans écraser une saisie en cours.
   // L'accès étant rattaché au compte par l'e-mail, celui du compte évite une inscription orpheline.
-  const { user } = useAuthReady();
+  const { user, isReady } = useAuthReady();
+
+  // Vente en ligne et accès déjà acquis dépendent du compte : relu quand la session arrive.
+  useEffect(() => {
+    if (!courseId || !isReady) return;
+    let cancelled = false;
+    courseCheckoutInfo(courseId).then(
+      (info) => { if (!cancelled) setCheckout(info); },
+      (error) => {
+        console.error("Error loading checkout info:", error);
+        if (!cancelled) setCheckout({ online: false, reason: null });
+      },
+    );
+    return () => { cancelled = true; };
+  }, [courseId, isReady, user?.id]);
+
+  useEffect(() => {
+    if (searchParams.get("payment") === "failed") toast.error("Le paiement n'a pas abouti. Rien n'a été débité.");
+  }, [searchParams]);
+
+  const handleOnlinePayment = async () => {
+    if (!courseId || !checkout?.price) return;
+    if (!user) {
+      navigate(`/auth?mode=login&redirect=${encodeURIComponent(`/enroll/${courseId}`)}`);
+      return;
+    }
+    setPaying(true);
+    try {
+      window.location.assign(await startCoursePurchase(courseId, user.id, checkout.price));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Le paiement n'a pas pu être lancé.");
+      setPaying(false);
+    }
+  };
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -77,7 +114,7 @@ export default function EnrollmentCheckout() {
     try {
       const { data: courseData, error: courseError } = await supabase
         .from("courses")
-        .select("*")
+        .select("id, title, price, currency, showcase_site_id")
         .eq("id", courseId)
         .single();
 
@@ -205,7 +242,7 @@ export default function EnrollmentCheckout() {
     return labels[provider] || provider;
   };
 
-  if (loading) {
+  if (loading || (course && !checkout)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -222,6 +259,44 @@ export default function EnrollmentCheckout() {
             <Button onClick={() => navigate(-1)} className="mt-4">
               Retour
             </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (checkout?.reason === "already_access" || checkout?.online) {
+    const owned = checkout.reason === "already_access";
+    const price = `${Number(checkout.price ?? course.price).toLocaleString("fr-FR")} FCFA`;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center py-12 px-4">
+        <Card className="w-full max-w-lg">
+          <CardHeader>
+            <CardTitle className="text-2xl break-words">{course.title}</CardTitle>
+            <p className="text-muted-foreground">{owned ? "Vous avez déjà accès à cette formation." : `Prix : ${price}`}</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {owned ? (
+              <Button className="w-full" onClick={() => navigate(`/student/course/${course.id}`)}>
+                <CheckCircle2 className="mr-2 h-4 w-4" /> Suivre la formation
+              </Button>
+            ) : (
+              <>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li>Mobile Money (Wave, Orange, MTN, Moov) ou carte bancaire.</li>
+                  <li>L'accès s'ouvre dès que le paiement est confirmé.</li>
+                  {!user && <li>Un compte est nécessaire : la formation y sera rattachée.</li>}
+                </ul>
+                <Button className="w-full" size="lg" onClick={handleOnlinePayment} disabled={paying}>
+                  {paying ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CreditCard className="mr-2 h-4 w-4" />}
+                  {user ? `Payer ${price} par Ecomfy Pay` : "Se connecter pour payer"}
+                </Button>
+                <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Paiement sécurisé
+                </p>
+              </>
+            )}
+            <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>Retour</Button>
           </CardContent>
         </Card>
       </div>

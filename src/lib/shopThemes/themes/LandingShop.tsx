@@ -1,5 +1,6 @@
 import type { ShopThemeProps } from "../types";
 import { formatPrice, getPrimaryImage } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function LandingShop({ data }: ShopThemeProps) {
   const { shop, products, primaryColor, currency, productHref } = data;
@@ -42,7 +43,7 @@ export default function LandingShop({ data }: ShopThemeProps) {
               </div>
               <div className="p-3">
                 <div className="text-sm font-semibold line-clamp-2">{p.name}</div>
-                <div className="mt-1 font-extrabold" style={{ color: primaryColor }}>{formatPrice(p.price, currency)}</div>
+                <div className="mt-1 font-extrabold" style={{ color: primaryColor }}><Price amount={p.price} currency={currency}>{formatPrice(p.price, currency)}</Price></div>
                 <div className="mt-2 text-center py-2 rounded-lg text-white text-xs font-bold" style={{ backgroundColor: primaryColor }}>Commander</div>
               </div>
             </a>

@@ -13,6 +13,7 @@ import {
   InlineCheckoutContainer,
 } from "../ThemeShared";
 import { formatPrice } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 function Countdown() {
   const [target] = useState(() => Date.now() + 1000 * 60 * 60 * 12);
@@ -62,11 +63,11 @@ export default function PromoOffer({ data, onCheckout, checkoutContent }: ThemeP
             <div className="space-y-1">
               {data.oldPrice && (
                 <div className="text-base text-slate-500 line-through">
-                  Prix normal : {formatPrice(data.oldPrice, data.currency)}
+                  Prix normal : <Price amount={data.oldPrice} currency={data.currency}>{formatPrice(data.oldPrice, data.currency)}</Price>
                 </div>
               )}
               <div className="text-3xl sm:text-4xl font-extrabold text-red-600">
-                {formatPrice(data.price, data.currency)}
+                <Price amount={data.price} currency={data.currency}>{formatPrice(data.price, data.currency)}</Price>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

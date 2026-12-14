@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingBag, ShoppingCart, Store, Plus } from "lucide-react";
 import { thumbUrl } from "@/lib/imageUrl";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 interface ProductItem {
   id: string;
@@ -158,11 +159,11 @@ export const ProductsGridSection: React.FC<ProductsGridSectionProps> = ({
                         className="font-bold text-sm sm:text-base whitespace-nowrap"
                         style={{ color: primaryColor }}
                       >
-                        {formatPrice(product.price)} <span className="text-[10px] sm:text-xs text-slate-500 font-normal">FCFA</span>
+                        <Price amount={product.price}>{formatPrice(product.price)} <span className="text-[10px] sm:text-xs text-slate-500 font-normal">FCFA</span></Price>
                       </span>
                       {product.compare_at_price && product.compare_at_price > product.price && (
                         <span className="text-[10px] sm:text-xs text-slate-400 line-through whitespace-nowrap">
-                          {formatPrice(product.compare_at_price)} FCFA
+                          <Price amount={product.compare_at_price}>{formatPrice(product.compare_at_price)} FCFA</Price>
                         </span>
                       )}
                     </div>

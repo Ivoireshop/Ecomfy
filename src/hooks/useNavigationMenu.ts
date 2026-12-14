@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Activity, Banknote, BarChart2, Book, BookOpen, Bug, ClipboardCheck, Code2, CreditCard, FolderHeart, Globe, GraduationCap,
+  Activity, Banknote, BarChart2, Book, Bug, ClipboardCheck, Code2, CreditCard, FolderHeart, Globe, GraduationCap,
   Home, Image, Lock, Receipt, Search, Settings, ShieldCheck, Store, Tag, Truck, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,19 +67,18 @@ export function useNavigationMenu({ enabled = true }: { enabled?: boolean } = {}
   const mainItems: NavigationItem[] = [
     { title: "Accueil", url: "/dashboard", icon: Home },
     { title: "Boutique", url: "/shop-manager", icon: Store },
-    { title: "Affiliation 🤝", url: "/affiliate", icon: Users },
-    { title: "SEO Intelligence 🔍", url: "/seo", icon: Search },
+    { title: "Affiliation", url: "/affiliate", icon: Users },
+    { title: "SEO Intelligence", url: "/seo", icon: Search },
     { title: "Académie", url: "/academy", icon: GraduationCap },
-    { title: "Mes Formations", url: "/courses-manager", icon: BookOpen },
     { title: "Communauté", url: "/community", icon: Users, badge: communityUnread },
     { title: "Tarifs", url: "/pricing", icon: CreditCard },
     { title: "Historique des paiements", url: "/payment-history", icon: Receipt },
     { title: "Bibliothèque", url: "/library", icon: FolderHeart },
-    { title: "Ecomfy Pay 💳", url: "/ecomfy-pay", icon: CreditCard },
-    { title: "Ecomfy Livraison 🚚", url: "/delivery/register", icon: Truck },
+    { title: "Ecomfy Pay", url: "/ecomfy-pay", icon: CreditCard },
+    { title: "Ecomfy Livraison", url: "/delivery/register", icon: Truck },
     { title: "Répertoire livreurs", url: "/delivery/directory", icon: Search },
     ...(isFieldAgent ? [{ title: "Missions terrain", url: "/delivery-agent", icon: ClipboardCheck }] : []),
-    { title: "ConnectUs 🌐", url: "/connectus", icon: Globe },
+    { title: "ConnectUs", url: "/connectus", icon: Globe },
   ];
 
   const comingSoonItems: NavigationItem[] = [
@@ -88,7 +87,7 @@ export function useNavigationMenu({ enabled = true }: { enabled?: boolean } = {}
 
   const founderItems: NavigationItem[] = isFounder ? [
     { title: t("sidebar.items.dashboard"), url: "/founder-dashboard", icon: BarChart2 },
-    { title: "Fondation Livraison 🛡️", url: "/delivery-admin", icon: Truck },
+    { title: "Fondation Livraison", url: "/delivery-admin", icon: Truck },
     { title: "Opérations Livraison", url: "/delivery-admin/operations", icon: Activity },
     { title: "Visites terrain", url: "/delivery-admin/visits", icon: ClipboardCheck },
     { title: "Cotisations livraison", url: "/delivery-admin/fees", icon: Wallet },
@@ -103,7 +102,7 @@ export function useNavigationMenu({ enabled = true }: { enabled?: boolean } = {}
 
   // La déconnexion, qui n'est pas une page, est ajoutée par chaque menu.
   const accountItems: NavigationItem[] = [
-    { title: "Documentation 📚", url: "/documentation", icon: Book },
+    { title: "Documentation", url: "/documentation", icon: Book },
     { title: "Paramètres", url: "/profile", icon: Settings },
   ];
 

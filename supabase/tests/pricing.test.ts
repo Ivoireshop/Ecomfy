@@ -268,3 +268,12 @@ test("PricingDashboard.tsx, SubscriptionCard.tsx et ShopEditor.tsx envoient les 
   assert.equal(PLAN_PRICES.premium_academy_pro.annual, 28500 * 12);
   assert.match(src("pages/ShopEditor.tsx"), /amount: 1300/);
 });
+
+test("formation : seul le prix lu en base est accepté", () => {
+  const buy = (coursePrice: number | null, amount: number) => checkAmount({ paymentType: "course_purchase", coursePrice }, amount);
+  assert.deepEqual(buy(25000, 25000), { ok: true, amount: 25000 });
+  assert.equal(buy(25000, 200).ok, false); // montant falsifié
+  assert.equal(buy(25000, 30000).ok, false);
+  assert.equal(buy(null, 25000).ok, false); // formation pas en vente
+  assert.equal(buy(0, 0).ok, false);
+});

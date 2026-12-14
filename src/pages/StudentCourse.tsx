@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft, CheckCircle2, Clock, FileText, Video, File } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -139,7 +140,18 @@ export default function StudentCourse() {
       const accessExpired =
         !!accessData?.access_expires_at && new Date(accessData.access_expires_at) < new Date();
 
-      if (accessError || !accessData?.course || accessExpired) {
+      let openCourse = !accessError && !accessExpired ? accessData?.course ?? null : null;
+      if (!openCourse) {
+        // Académie : formation gratuite ou incluse dans le Pass Premium, sans ligne student_access.
+        const { data: academyAccess } = await (supabase as unknown as SupabaseClient)
+          .rpc("academy_has_access", { p_course_id: courseId });
+        if (academyAccess === true) {
+          const { data } = await supabase.from("courses").select("id, title").eq("id", courseId).maybeSingle();
+          openCourse = data;
+        }
+      }
+
+      if (!openCourse) {
         toast.error(
           accessExpired ? "Votre accès à cette formation a expiré" : "Vous n'avez pas accès à cette formation"
         );
@@ -147,7 +159,7 @@ export default function StudentCourse() {
         return;
       }
 
-      setCourse(accessData.course);
+      setCourse(openCourse);
 
       // Load modules
       const { data: modulesData, error: modulesError } = await supabase

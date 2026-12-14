@@ -1,4 +1,4 @@
-import { Globe } from "lucide-react";
+import { Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,8 +52,8 @@ export function LanguageSelector({ variant = "ghost", showLabel = false }: Props
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant={variant} size={showLabel ? "default" : "icon"} aria-label={t("common.language")}>
-          <Globe className="h-4 w-4" />
-          {showLabel && <span className="ml-2">{current.flag} {current.label}</span>}
+          <Languages className="h-4 w-4" />
+          {showLabel && <span className="ml-2">{current.label}</span>}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

@@ -1,5 +1,6 @@
 import type { ShopThemeProps } from "../types";
 import { formatPrice, getPrimaryImage } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function LuxuryShop({ data }: ShopThemeProps) {
   const { shop, products, primaryColor, currency, productHref } = data;
@@ -42,7 +43,7 @@ export default function LuxuryShop({ data }: ShopThemeProps) {
               </div>
               <div className="pt-4 text-center">
                 <div className="text-sm tracking-widest uppercase">{p.name}</div>
-                <div className="text-xs mt-1 tracking-[0.2em]" style={{ color: primaryColor }}>{formatPrice(p.price, currency)}</div>
+                <div className="text-xs mt-1 tracking-[0.2em]" style={{ color: primaryColor }}><Price amount={p.price} currency={currency}>{formatPrice(p.price, currency)}</Price></div>
               </div>
             </a>
           ))}

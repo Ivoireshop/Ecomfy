@@ -89,6 +89,19 @@ serveCors("public", async (req) => {
       }
     };
 
+    // Formation : apply_course_purchase n'agit qu'une fois, on peut l'appeler à chaque vérification.
+    const applyCourse = async (status: string) => {
+      const { data: result, error: applyError } = await supabase.rpc("apply_course_purchase", { p_payment_id: payment.id });
+      const applied = !applyError && result?.success === true;
+      if (!applied) console.error("apply_course_purchase failed (verify-payment):", { applyError, result });
+      return new Response(JSON.stringify({ success: applied, status, applied, course_id: meta.course_id ?? null }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    };
+    if (payment.status === "completed" && paymentType === "course_purchase") {
+      return await applyCourse("completed");
+    }
+
     if (payment.status === "completed" && paymentType !== "shop_activation" && paymentType !== "commission_payment" && paymentType !== "shop_subscription") {
       await awardAffiliateCommission();
       return new Response(JSON.stringify({ success: true, status: "completed", alreadyApplied: true }), {
@@ -188,6 +201,10 @@ serveCors("public", async (req) => {
     }).eq("id", payment.id).neq("status", "completed").select("id");
     if (claimError) console.error("verify-payment claim error:", claimError);
     const paymentClaimed = (claimedRows?.length ?? 0) > 0;
+
+    if (paymentType === "course_purchase") {
+      return await applyCourse("completed");
+    }
 
     const userId = payment.user_id;
     const creditsSize = Number(meta.credits_size || 0);

@@ -1,6 +1,7 @@
 import { serveCors } from "../_shared/http.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { getDefaultConnector } from "../_shared/operators/index.ts";
+import { isXofCurrency } from "../_shared/pricing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,8 +45,16 @@ serveCors("app", async (req) => {
       destination_name,
       destination_bank_iban,
       payout_operator,
-      currency = "XOF",
+      currency: requestedCurrency,
     } = body;
+
+    if (!isXofCurrency(requestedCurrency)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Les retraits se font uniquement en FCFA (XOF)." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const currency = "XOF";
 
     if (!amount || amount <= 0) {
       return new Response(

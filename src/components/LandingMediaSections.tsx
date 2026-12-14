@@ -218,13 +218,13 @@ const LandingMediaSections = ({ session }: { session: unknown }) => {
             <ServiceSection
               title="Formations en Ligne"
               subtitle="E-learning"
-              description="Créez et vendez vos formations avec des modules structurés, un espace étudiant dédié, des certificats automatiques et des liens de paiement intégrés."
+              description="Formez-vous avec l'Académie Ecomfy : tutoriels vidéo, formations structurées en modules, espace étudiant dédié et certificats automatiques."
               images={[formationClassroom, formationOnline]}
               icon={GraduationCap}
               gradient="from-amber-500 to-yellow-500"
               reversed
-              cta="Créer une formation"
-              onClick={() => navigate(session ? "/courses-manager" : "/auth")}
+              cta="Découvrir l'Académie"
+              onClick={() => navigate(session ? "/academy" : "/auth")}
             />
           </div>
         </div>

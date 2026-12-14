@@ -41,3 +41,10 @@ export function toVideoEmbedUrl(rawUrl: string | null | undefined): string | nul
 
   return null;
 }
+
+/** Identifiant YouTube (11 caractères) d'un lien youtu.be / watch / shorts / embed / live, ou null. */
+export function youTubeIdFromUrl(rawUrl: string | null | undefined): string | null {
+  const embed = toVideoEmbedUrl(rawUrl);
+  const match = embed?.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
+  return match ? match[1] : null;
+}

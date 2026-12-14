@@ -10,6 +10,7 @@ import {
   InlineCheckoutContainer,
 } from "../ThemeShared";
 import { formatPrice } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function LuxuryDark({ data, onCheckout, checkoutContent }: ThemeProps) {
   return (
@@ -30,9 +31,9 @@ export default function LuxuryDark({ data, onCheckout, checkoutContent }: ThemeP
             <p className="mt-3 text-neutral-300 max-w-xl text-sm sm:text-base">{data.shortDescription}</p>
           )}
           <div className="mt-5 flex items-baseline gap-4">
-            <span className="text-2xl sm:text-3xl font-light">{formatPrice(data.price, data.currency)}</span>
+            <span className="text-2xl sm:text-3xl font-light"><Price amount={data.price} currency={data.currency}>{formatPrice(data.price, data.currency)}</Price></span>
             {data.oldPrice && (
-              <span className="text-sm text-neutral-500 line-through">{formatPrice(data.oldPrice, data.currency)}</span>
+              <span className="text-sm text-neutral-500 line-through"><Price amount={data.oldPrice} currency={data.currency}>{formatPrice(data.oldPrice, data.currency)}</Price></span>
             )}
           </div>
             <div className="mt-5">

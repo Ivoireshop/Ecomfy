@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   Loader2, BookOpen, CheckCircle2, Play, Award,
-  GraduationCap, Lock, ShoppingCart
+  GraduationCap, Lock, ShoppingCart, Crown
 } from "lucide-react";
+import { ListPagination } from "@/components/ListPagination";
+import { fetchAcademyPage, thumbnailOf } from "@/lib/academyCatalog";
+import { ACCESS_LABELS, startedOpenCourses, type AccessKind } from "@/lib/studentCourses";
 
 interface StudentCourse {
   id: string;
@@ -30,11 +34,28 @@ interface CourseAccess {
   course: StudentCourse;
 }
 
+/** Une carte de « Mes Formations ». */
+interface MyCourse {
+  course_id: string;
+  course: StudentCourse;
+  kind: AccessKind;
+}
+
+const MY_COURSES_PAGE_SIZE = 9;
+
+const ACCESS_BADGE: Record<AccessKind, string> = {
+  owned: "bg-slate-950/80 text-slate-200",
+  free: "bg-sky-600 text-white",
+  premium: "bg-amber-500 text-slate-950",
+  team: "bg-violet-600 text-white",
+};
+
 const COURSE_COLUMNS = "id, title, description, price, currency, duration, level, category, image_url";
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
-  const [accesses, setAccesses] = useState<CourseAccess[]>([]);
+  const [myCourses, setMyCourses] = useState<MyCourse[]>([]);
+  const [page, setPage] = useState(1);
   const [catalogue, setCatalogue] = useState<StudentCourse[]>([]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [certificateCount, setCertificateCount] = useState(0);
@@ -75,12 +96,15 @@ export default function StudentDashboard() {
       const activeAccesses = ((accessData || []) as unknown as CourseAccess[]).filter(
         (a) => a.course && (!a.access_expires_at || new Date(a.access_expires_at) > now)
       );
-      setAccesses(activeAccesses);
+      const owned: MyCourse[] = activeAccesses.map((a) => ({ course_id: a.course_id, course: a.course, kind: "owned" }));
+      const open = await loadStartedOpenCourses(user.id, new Set(owned.map((c) => c.course_id)));
+      const mine = [...owned, ...open];
+      setMyCourses(mine);
 
-      const ownedIds = activeAccesses.map((a) => a.course_id);
+      const myIds = mine.map((c) => c.course_id);
 
-      if (ownedIds.length > 0) {
-        setProgress(await computeProgress(user.id, ownedIds));
+      if (myIds.length > 0) {
+        setProgress(await computeProgress(user.id, myIds));
       }
 
       const { count } = await supabase
@@ -98,12 +122,47 @@ export default function StudentDashboard() {
         .order("created_at", { ascending: false })
         .limit(12);
 
-      setCatalogue(((publishedData || []) as StudentCourse[]).filter((c) => !ownedIds.includes(c.id)));
+      setCatalogue(((publishedData || []) as StudentCourse[]).filter((c) => !myIds.includes(c.id)));
     } catch (error) {
       console.error("Error loading student dashboard:", error);
       toast.error("Erreur lors du chargement");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Gratuites et Pass Premium : aucun accès n'est enregistré, elles apparaissent une fois commencées.
+  // Un échec ici ne doit pas masquer les formations acquises.
+  const loadStartedOpenCourses = async (userId: string, ownedIds: Set<string>): Promise<MyCourse[]> => {
+    try {
+      const { data: rows, error } = await supabase.from("student_progress").select("course_id").eq("user_id", userId);
+      if (error) throw error;
+      const startedIds = new Set((rows || []).map((r) => r.course_id).filter((id): id is string => !!id));
+      if (![...startedIds].some((id) => !ownedIds.has(id))) return [];
+
+      const [catalog, premium] = await Promise.all([
+        fetchAcademyPage({ category: "all", search: "", page: 1, pageSize: 1000 }),
+        (supabase as unknown as SupabaseClient).rpc("has_academy_premium"),
+      ]);
+
+      return startedOpenCourses(catalog.rows, startedIds, ownedIds, premium.data === true).map(({ video, kind }) => ({
+        course_id: video.id,
+        kind,
+        course: {
+          id: video.id,
+          title: video.title,
+          description: video.description,
+          price: video.price,
+          currency: "XOF",
+          duration: video.duration || null,
+          level: video.level,
+          category: video.categoryLabel,
+          image_url: thumbnailOf(video),
+        },
+      }));
+    } catch (error) {
+      console.error("Error loading started courses:", error);
+      return [];
     }
   };
 
@@ -155,7 +214,8 @@ export default function StudentDashboard() {
     return result;
   };
 
-  const completedCount = accesses.filter((a) => progress[a.course_id] === 100).length;
+  const completedCount = myCourses.filter((c) => progress[c.course_id] === 100).length;
+  const pageCourses = myCourses.slice((page - 1) * MY_COURSES_PAGE_SIZE, page * MY_COURSES_PAGE_SIZE);
 
   if (loading) {
     return (
@@ -214,7 +274,7 @@ export default function StudentDashboard() {
               {firstName ? `Bienvenue, ${firstName}` : "Bienvenue dans votre Espace d'Apprentissage"} 👋
             </h2>
             <p className="text-xs md:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              {accesses.length > 0
+              {myCourses.length > 0
                 ? "Reprenez vos formations là où vous vous êtes arrêté et décrochez vos certificats."
                 : catalogue.length > 0
                   ? "Vous n'avez pas encore de formation débloquée. Inscrivez-vous à une formation ci-dessous ou suivez les tutoriels gratuits de l'Académie."
@@ -224,7 +284,7 @@ export default function StudentDashboard() {
 
           <div className="flex items-center gap-3 shrink-0">
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[120px]">
-              <div className="text-2xl font-space font-extrabold text-white">{accesses.length}</div>
+              <div className="text-2xl font-space font-extrabold text-white">{myCourses.length}</div>
               <div className="text-[10px] text-slate-400">Formations Débloquées</div>
             </div>
 
@@ -239,7 +299,7 @@ export default function StudentDashboard() {
         <div className="space-y-4">
           <h3 className="text-xl font-space font-bold text-white flex items-center gap-2">
             <BookOpen className="h-5 w-5 text-[#0E7C66]" />
-            <span>Mes Formations ({accesses.length})</span>
+            <span>Mes Formations ({myCourses.length})</span>
             {completedCount > 0 && (
               <Badge className="bg-emerald-500/20 text-emerald-400 border-0 text-[10px]">
                 {completedCount} terminée{completedCount > 1 ? "s" : ""}
@@ -247,20 +307,20 @@ export default function StudentDashboard() {
             )}
           </h3>
 
-          {accesses.length === 0 ? (
+          {myCourses.length === 0 ? (
             <Card className="bg-slate-900/90 border-slate-800 rounded-3xl p-8 text-center space-y-4">
               <Lock className="h-12 w-12 text-slate-500 mx-auto" />
               <h4 className="text-lg font-bold text-white">Aucune formation débloquée</h4>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Une fois votre paiement validé par le formateur, vos formations apparaissent ici.
+                Vos formations achetées apparaissent ici, ainsi que les formations gratuites ou Pass Premium que vous avez commencées.
               </p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {accesses.map(({ id, course_id, course }) => {
+              {pageCourses.map(({ course_id, course, kind }) => {
                 const prog = progress[course_id] || 0;
                 return (
-                  <Card key={id} className="bg-slate-900/90 border-slate-800 rounded-3xl overflow-hidden shadow-xl hover:border-slate-700 transition-all flex flex-col group">
+                  <Card key={course_id} className="bg-slate-900/90 border-slate-800 rounded-3xl overflow-hidden shadow-xl hover:border-slate-700 transition-all flex flex-col group">
                     <div className="relative aspect-video overflow-hidden bg-slate-950">
                       {course.image_url ? (
                         <img
@@ -273,12 +333,18 @@ export default function StudentDashboard() {
                           <BookOpen className="h-12 w-12 text-slate-700" />
                         </div>
                       )}
-                      {prog === 100 && (
-                        <Badge className="absolute top-3 left-3 bg-emerald-600 text-white border-0 text-[10px] font-bold gap-1">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Terminée
+                      <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                        <Badge className={`${ACCESS_BADGE[kind]} border-0 text-[10px] font-bold gap-1`}>
+                          {kind === "premium" && <Crown className="h-3 w-3" />}
+                          {ACCESS_LABELS[kind]}
                         </Badge>
-                      )}
+                        {prog === 100 && (
+                          <Badge className="bg-emerald-600 text-white border-0 text-[10px] font-bold gap-1">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Terminée
+                          </Badge>
+                        )}
+                      </div>
                       {course.duration && (
                         <Badge className="absolute top-3 right-3 bg-slate-950/80 text-white border-0 text-[10px]">
                           {course.duration}
@@ -326,6 +392,7 @@ export default function StudentDashboard() {
               })}
             </div>
           )}
+          <ListPagination tone="dark" page={page} pageSize={MY_COURSES_PAGE_SIZE} total={myCourses.length} onPageChange={setPage} />
         </div>
 
         {/* Formations disponibles à l'achat */}

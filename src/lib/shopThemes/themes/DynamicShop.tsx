@@ -1,5 +1,6 @@
 import { ShopThemeData } from "../types";
 import { formatPrice, getPrimaryImage } from "../dataAdapter";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 export default function DynamicShop({ data }: { data: ShopThemeData }) {
   // Le layout est enregistré par l'éditeur visuel dans theme_config.layout (et non dans custom_settings).
@@ -47,7 +48,7 @@ export default function DynamicShop({ data }: { data: ShopThemeData }) {
                   </div>
                   <div className="p-3">
                     <div className="text-sm font-medium line-clamp-2">{p.name}</div>
-                    <div className="mt-1 font-bold" style={{ color: data.primaryColor }}>{formatPrice(p.price, data.currency)}</div>
+                    <div className="mt-1 font-bold" style={{ color: data.primaryColor }}><Price amount={p.price} currency={data.currency}>{formatPrice(p.price, data.currency)}</Price></div>
                   </div>
                 </a>
               ))}

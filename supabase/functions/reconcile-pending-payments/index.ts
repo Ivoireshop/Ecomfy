@@ -90,7 +90,13 @@ serveCors("server", async (req) => {
 
         // Appliquer le crédit selon le type
         try {
-          if (paymentType === "shop_activation" && shopId) {
+          if (paymentType === "course_purchase") {
+            const { data: courseResult, error: courseError } = await supabase.rpc("apply_course_purchase", { p_payment_id: p.id });
+            if (courseError || courseResult?.success === false) {
+              console.error("reconcile: apply_course_purchase failed", { reference, courseError, courseResult });
+              errors++;
+            }
+          } else if (paymentType === "shop_activation" && shopId) {
             await supabase.rpc("apply_shop_activation", {
               p_shop_id: shopId,
               p_user_id: p.user_id,
@@ -173,6 +179,24 @@ serveCors("server", async (req) => {
         await markFailed(supabase, p.id, meta, "gateway_unreachable_timeout");
         failed++;
       }
+    }
+  }
+
+  // Formations payées mais dont l'accès n'a pas pu être ouvert : rejouées tant que l'application échoue.
+  const { data: unapplied, error: unappliedError } = await supabase
+    .from("payments")
+    .select("id")
+    .eq("status", "completed")
+    .eq("metadata->>payment_type", "course_purchase")
+    .is("metadata->>course_applied_at", null)
+    .order("created_at", { ascending: true })
+    .limit(20);
+  if (unappliedError) console.error("reconcile course query error:", unappliedError);
+  for (const p of unapplied || []) {
+    const { data: result, error: applyError } = await supabase.rpc("apply_course_purchase", { p_payment_id: p.id });
+    if (applyError || result?.success === false) {
+      console.error("reconcile: apply_course_purchase retry failed", { id: p.id, applyError, result });
+      errors++;
     }
   }
 

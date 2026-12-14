@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ShoppingBag, Star, Sparkles } from "lucide-react";
+import { Price } from "@/components/currency/ConvertedPrice";
 
 interface FeaturedProductsSectionProps {
   settings: FeaturedProductsSectionSettings;
@@ -110,11 +111,11 @@ export const FeaturedProductsSection: React.FC<FeaturedProductsSectionProps> = (
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-2">
                         <span className="text-xl font-extrabold text-slate-900 font-space">
-                          {product.price.toLocaleString("fr-FR")} {product.currency || "FCFA"}
+                          <Price amount={product.price} currency={product.currency}>{product.price.toLocaleString("fr-FR")} {product.currency || "FCFA"}</Price>
                         </span>
                         {hasDiscount && (
                           <span className="text-xs text-slate-400 line-through">
-                            {product.compare_at_price.toLocaleString("fr-FR")}
+                            <Price amount={product.compare_at_price} currency={product.currency}>{product.compare_at_price.toLocaleString("fr-FR")}</Price>
                           </span>
                         )}
                       </div>
