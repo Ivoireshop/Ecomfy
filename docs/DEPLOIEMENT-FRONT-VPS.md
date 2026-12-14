@@ -32,7 +32,7 @@ npm ci
 npm run build -- --outDir dist-new 2>&1 | tail -15              # construit à côté : le site reste intact
 diff dist/.htaccess dist-new/.htaccess                          # aucune perte de réglage propre à la prod
 chown -R www-data:www-data dist-new
-mv dist dist-old-AAAAMMJJ && mv dist-new dist                   # échange en une seconde
+mv dist dist-old-$(date +%Y%m%d-%H%M) && mv dist-new dist                   # échange en une seconde
 curl -s https://ecomfy.cloud/ | grep -o 'assets/index-[^"]*\.js' | head -1
 ```
 
@@ -54,7 +54,7 @@ Ne jamais `git reset --hard` ni `git checkout .` avant d'avoir vérifié ce diff
 
 ```bash
 cd /var/www/ecomfy.cloud
-mv dist dist-ko && mv dist-old-AAAAMMJJ dist
+mv dist dist-ko && mv dist-old-AAAAMMJJ-HHMM dist
 ```
 
 Effet immédiat, sans reconstruction. Le service worker est servi en `no-cache` : les navigateurs récupèrent l'ancien build au prochain chargement. Garder `dist-old-*` jusqu'à la fin de la recette, puis le supprimer. La base ne revient pas avec le front : voir [`PROCEDURE-ROLLBACK-2026-10.md`](PROCEDURE-ROLLBACK-2026-10.md) (migrations et fonctions).

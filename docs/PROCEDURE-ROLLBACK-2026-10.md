@@ -20,14 +20,14 @@
 |---|---|---|
 | 2.1 | **Sauvegarde** : Database > Backups (point de restauration ; vérifier si PITR est actif, sinon la granularité est la sauvegarde quotidienne). En plus, pour ne pas dépendre de la date : `npx supabase@latest db dump --db-url "$env:PROD_DB_URL" -f <dossier-hors-dépôt>\schema-AAAAMMJJ.sql` (et `--data-only --use-copy` si une copie des données est voulue). L'URL de connexion se passe dans une variable d'environnement de la session, **jamais écrite dans un fichier** ; la copie des données contient des données personnelles : à chiffrer et à ranger hors du dépôt. | Seul retour possible pour ce qui est irréversible (section 6, colonne « Irréversible »). |
 | 2.2 | **Capture de la logique de la base** : coller [`supabase/maintenance/capture_logic_before_deploy.sql`](../supabase/maintenance/capture_logic_before_deploy.sql) dans l'éditeur SQL de la **production**, exporter en CSV hors du dépôt (`capture-prod-AAAAMMJJ-HHMM.csv`). Lecture seule. Contient, pour tout le schéma `public` : corps et droits de chaque fonction, politiques RLS, déclencheurs, contraintes CHECK, tâches `pg_cron`, tables du temps réel. | C'est le « down » de toutes les `CREATE OR REPLACE`. Rejouer une ligne de la colonne `ddl` remet l'objet dans son état d'avant. Testé sur dev (25/10/2026) : les 758 instructions rejouées dans une transaction annulée, aucune erreur. |
-| 2.3 | **Noter les points de retour** : commit du front en ligne (`git log --oneline -1` dans `/var/www/ecomfy.cloud`) et copie du dossier servi (`dist-old-AAAAMMJJ`, voir DEPLOIEMENT-FRONT-VPS.md §3), `git rev-parse HEAD` des Edge Functions déployées, version affichée de chaque fonction qu'on va toucher (Edge Functions > version). Un tag local aide : `git tag pre-deploy-AAAAMMJJ`. | Sans ce commit, « la version précédente » est une devinette ; `main` ne convient pas (`founder-activate-shop` et `founder-record-commission-payment` sont absents de `main` mais déjà en production). |
+| 2.3 | **Noter les points de retour** : commit du front en ligne (`git log --oneline -1` dans `/var/www/ecomfy.cloud`) et copie du dossier servi (`dist-old-AAAAMMJJ-HHMM`, voir DEPLOIEMENT-FRONT-VPS.md §3), `git rev-parse HEAD` des Edge Functions déployées, version affichée de chaque fonction qu'on va toucher (Edge Functions > version). Un tag local aide : `git tag pre-deploy-AAAAMMJJ`. | Sans ce commit, « la version précédente » est une devinette ; `main` ne convient pas (`founder-activate-shop` et `founder-record-commission-payment` sont absents de `main` mais déjà en production). |
 | 2.4 | **Désigner qui décide** d'annuler et fixer un seuil (ex. « paiements en échec > 2 sur 10 minutes, ou boutique verrouillée à tort »). | Sinon on bricole une demi-annulation. |
 
 ## 3. Quoi faire selon le symptôme
 
 | Symptôme | Action | Section | Délai |
 |---|---|---|---|
-| Une page ne s'affiche plus, erreur JavaScript, mais la base répond | Front : remettre `dist-old-AAAAMMJJ` à la place de `dist` (noté en 2.3) | 5.1 | 1 minute |
+| Une page ne s'affiche plus, erreur JavaScript, mais la base répond | Front : remettre `dist-old-AAAAMMJJ-HHMM` à la place de `dist` (noté en 2.3) | 5.1 | 1 minute |
 | Une Edge Function répond 500 ou fait n'importe quoi | Redéployer **cette** fonction depuis le commit noté en 2.3 | 5.2 | 2 minutes |
 | Des boutiques passent en « verrouillée » alors qu'elles ne devraient pas | **Arrêter la tâche** `enforce-shop-payment-deadlines` immédiatement, puis rouvrir les boutiques | 6.2, bloc A | 1 minute |
 | Un marchand ou un visiteur est refusé à tort par une règle (code `42501`) | Désactiver **le déclencheur seul** (réversible), corriger en avant | 6.2, blocs B et C | 2 minutes |
@@ -51,7 +51,7 @@
 
 ### 5.1 Front (VPS)
 
-Sur le VPS : `cd /var/www/ecomfy.cloud && mv dist dist-ko && mv dist-old-AAAAMMJJ dist`. Aucune reconstruction, effet immédiat. `public/.htaccess` (CSP, en-têtes) revient avec le build. Détail : [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md) §4. Le service worker est servi en `no-cache` : les navigateurs récupèrent l'ancien build au prochain chargement, sans action du marchand. Vérifier ensuite : accueil, vitrine d'une boutique, `/dashboard`.
+Sur le VPS : `cd /var/www/ecomfy.cloud && mv dist dist-ko && mv dist-old-AAAAMMJJ-HHMM dist`. Aucune reconstruction, effet immédiat. `public/.htaccess` (CSP, en-têtes) revient avec le build. Détail : [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md) §4. Le service worker est servi en `no-cache` : les navigateurs récupèrent l'ancien build au prochain chargement, sans action du marchand. Vérifier ensuite : accueil, vitrine d'une boutique, `/dashboard`.
 
 Une branche Git n'a pas à être touchée : ne **pas** faire `git revert` / `git reset` sur `jeanmarc` pour un retour d'urgence, cela crée des commits que personne n'a revus. Le retour d'urgence est l'échange de dossier sur le VPS ; le correctif durable se fait ensuite par commit normal.
 

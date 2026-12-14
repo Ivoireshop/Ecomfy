@@ -4,6 +4,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { currencyDb as db } from "@/lib/currencyDb";
 import { pickCurrency, type DisplayCurrency } from "@/lib/displayCurrency";
+import { fetchVisitorCountry } from "@/lib/geoCountry";
 
 interface State {
   available: DisplayCurrency[];
@@ -41,7 +42,9 @@ async function load() {
     label: r.label,
     xofPerUnit: Number(r.xof_per_unit),
   }));
-  emit({ available, selected: pickCurrency(timeZone(), available) });
+  // Pays lu seulement quand la fonction est active et qu'une devise existe ; null = repli sur le fuseau.
+  const country = available.length > 0 ? await fetchVisitorCountry() : null;
+  emit({ available, selected: pickCurrency(timeZone(), available, country) });
 }
 
 const subscribe = (listener: () => void) => {
