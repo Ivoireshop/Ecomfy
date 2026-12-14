@@ -1,5 +1,8 @@
 # Bascule de la prod : Supabase Cloud → Supabase auto-hébergé sur VPS
 
+> **Mise à jour du 14/12/2026 :** le front de production est déjà sur le VPS (Apache, `dist/`), plus sur Vercel ; Supabase reste en cloud. Les mentions « front sur Vercel », « variables Vercel » et « redéploiement Vercel » ci-dessous sont périmées : voir [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). La bascule de Supabase lui-même reste à faire.
+
+
 Plan rédigé le 24/11/2026 à partir de l'environnement de test ([TEST-VPS-SELFHOSTED.md](TEST-VPS-SELFHOSTED.md)). **Rien n'est décidé ni engagé** : ce document sert à décider, puis à exécuter.
 
 - Situation actuelle : base, auth, Storage et Edge Functions sur le projet Supabase Cloud `yfggrceynzcwklbxhgix` ; front sur Vercel (`ecomfy.cloud`) ; apps natives Capacitor (`cloud.visuelpro.app`).

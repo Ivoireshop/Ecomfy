@@ -1,0 +1,11 @@
+{
+  "active": false,
+  "kind": "incident",
+  "title": "Incident en cours",
+  "message": "Certains services sont momentanément indisponibles. Nous travaillons à rétablir la situation.",
+  "link_url": "",
+  "event_start": "",
+  "event_end": "",
+  "show_until": "",
+  "dismissible": false
+}

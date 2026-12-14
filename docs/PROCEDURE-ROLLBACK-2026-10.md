@@ -1,7 +1,7 @@
 # Procédure de retour arrière (25 octobre 2026)
 
 **Projets Supabase :** production `yfggrceynzcwklbxhgix` · dev `xfpbpxncserliskrbaim`
-**Périmètre :** tout ce que la branche `jeanmarc` ajoute à la production : front (Vercel), Edge Functions, migrations SQL, tâches `pg_cron`, secrets.
+**Périmètre :** tout ce que la branche `jeanmarc` ajoute à la production : front (VPS, voir DEPLOIEMENT-FRONT-VPS.md), Edge Functions, migrations SQL, tâches `pg_cron`, secrets.
 **À qui :** la personne qui déploie, et celle qui décide d'annuler. Ce document est fait pour être suivi sous pression : lire les sections 1 et 3, puis aller à la couche concernée.
 **Complète, ne remplace pas** les sections « Retour arrière » de chaque guide (index en section 6) : elles disent *quoi défaire* pour leur sujet ; celui-ci dit *dans quel ordre*, *avec quoi se couvrir avant*, *quand ne pas le faire* et *ce qui ne revient pas*.
 
@@ -20,14 +20,14 @@
 |---|---|---|
 | 2.1 | **Sauvegarde** : Database > Backups (point de restauration ; vérifier si PITR est actif, sinon la granularité est la sauvegarde quotidienne). En plus, pour ne pas dépendre de la date : `npx supabase@latest db dump --db-url "$env:PROD_DB_URL" -f <dossier-hors-dépôt>\schema-AAAAMMJJ.sql` (et `--data-only --use-copy` si une copie des données est voulue). L'URL de connexion se passe dans une variable d'environnement de la session, **jamais écrite dans un fichier** ; la copie des données contient des données personnelles : à chiffrer et à ranger hors du dépôt. | Seul retour possible pour ce qui est irréversible (section 6, colonne « Irréversible »). |
 | 2.2 | **Capture de la logique de la base** : coller [`supabase/maintenance/capture_logic_before_deploy.sql`](../supabase/maintenance/capture_logic_before_deploy.sql) dans l'éditeur SQL de la **production**, exporter en CSV hors du dépôt (`capture-prod-AAAAMMJJ-HHMM.csv`). Lecture seule. Contient, pour tout le schéma `public` : corps et droits de chaque fonction, politiques RLS, déclencheurs, contraintes CHECK, tâches `pg_cron`, tables du temps réel. | C'est le « down » de toutes les `CREATE OR REPLACE`. Rejouer une ligne de la colonne `ddl` remet l'objet dans son état d'avant. Testé sur dev (25/10/2026) : les 758 instructions rejouées dans une transaction annulée, aucune erreur. |
-| 2.3 | **Noter les points de retour** : commit du front en ligne (Vercel > Deployments > le déploiement « Production » actuel), `git rev-parse HEAD` des Edge Functions déployées, version affichée de chaque fonction qu'on va toucher (Edge Functions > version). Un tag local aide : `git tag pre-deploy-AAAAMMJJ`. | Sans ce commit, « la version précédente » est une devinette ; `main` ne convient pas (`founder-activate-shop` et `founder-record-commission-payment` sont absents de `main` mais déjà en production). |
+| 2.3 | **Noter les points de retour** : commit du front en ligne (`git log --oneline -1` dans `/var/www/ecomfy.cloud`) et copie du dossier servi (`dist-old-AAAAMMJJ`, voir DEPLOIEMENT-FRONT-VPS.md §3), `git rev-parse HEAD` des Edge Functions déployées, version affichée de chaque fonction qu'on va toucher (Edge Functions > version). Un tag local aide : `git tag pre-deploy-AAAAMMJJ`. | Sans ce commit, « la version précédente » est une devinette ; `main` ne convient pas (`founder-activate-shop` et `founder-record-commission-payment` sont absents de `main` mais déjà en production). |
 | 2.4 | **Désigner qui décide** d'annuler et fixer un seuil (ex. « paiements en échec > 2 sur 10 minutes, ou boutique verrouillée à tort »). | Sinon on bricole une demi-annulation. |
 
 ## 3. Quoi faire selon le symptôme
 
 | Symptôme | Action | Section | Délai |
 |---|---|---|---|
-| Une page ne s'affiche plus, erreur JavaScript, mais la base répond | Vercel : **Instant Rollback** vers le déploiement noté en 2.3 | 5.1 | 1 minute |
+| Une page ne s'affiche plus, erreur JavaScript, mais la base répond | Front : remettre `dist-old-AAAAMMJJ` à la place de `dist` (noté en 2.3) | 5.1 | 1 minute |
 | Une Edge Function répond 500 ou fait n'importe quoi | Redéployer **cette** fonction depuis le commit noté en 2.3 | 5.2 | 2 minutes |
 | Des boutiques passent en « verrouillée » alors qu'elles ne devraient pas | **Arrêter la tâche** `enforce-shop-payment-deadlines` immédiatement, puis rouvrir les boutiques | 6.2, bloc A | 1 minute |
 | Un marchand ou un visiteur est refusé à tort par une règle (code `42501`) | Désactiver **le déclencheur seul** (réversible), corriger en avant | 6.2, blocs B et C | 2 minutes |
@@ -49,11 +49,11 @@
 
 ## 5. Front et Edge Functions
 
-### 5.1 Front (Vercel)
+### 5.1 Front (VPS)
 
-Vercel > projet > Deployments > déploiement noté en 2.3 > menu > **Instant Rollback** (ou *Promote to Production*). Aucune reconstruction, effet immédiat. `vercel.json` (CSP, en-têtes) revient avec le build. Le service worker est servi en `no-cache` : les navigateurs récupèrent l'ancien build au prochain chargement, sans action du marchand. Vérifier ensuite : accueil, vitrine d'une boutique, `/dashboard`.
+Sur le VPS : `cd /var/www/ecomfy.cloud && mv dist dist-ko && mv dist-old-AAAAMMJJ dist`. Aucune reconstruction, effet immédiat. `public/.htaccess` (CSP, en-têtes) revient avec le build. Détail : [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md) §4. Le service worker est servi en `no-cache` : les navigateurs récupèrent l'ancien build au prochain chargement, sans action du marchand. Vérifier ensuite : accueil, vitrine d'une boutique, `/dashboard`.
 
-Une branche Git n'a pas à être touchée : ne **pas** faire `git revert` / `git reset` sur `jeanmarc` pour un retour d'urgence, cela crée des commits que personne n'a revus. Le retour d'urgence est Vercel ; le correctif durable se fait ensuite par commit normal.
+Une branche Git n'a pas à être touchée : ne **pas** faire `git revert` / `git reset` sur `jeanmarc` pour un retour d'urgence, cela crée des commits que personne n'a revus. Le retour d'urgence est l'échange de dossier sur le VPS ; le correctif durable se fait ensuite par commit normal.
 
 ### 5.2 Edge Functions
 
@@ -191,6 +191,6 @@ C'est la seule zone où un mauvais retour arrière fait perdre de l'argent réel
 ## 9. Ce qui n'est pas éprouvé
 
 - **Vérifié** : le script de capture (2.2) s'exécute en lecture seule sur dev et son contenu complet (758 instructions : 142 fonctions, 142 droits, 320 politiques, 85 déclencheurs, 60 contraintes) se rejoue sans erreur dans une transaction annulée ; les blocs 6.2 A à D sont syntaxiquement valides sur dev.
-- **Non éprouvé** : une restauration de sauvegarde Supabase de bout en bout (durée réelle, ce qui est restauré exactement selon l'offre du projet), un *Instant Rollback* Vercel, un redéploiement de fonctions via `git worktree` sous Windows. **À répéter une fois sur dev** (restauration d'une sauvegarde de dev, puis rapprochement) avant le premier déploiement de production qui contient de l'argent.
+- **Non éprouvé** : une restauration de sauvegarde Supabase de bout en bout (durée réelle, ce qui est restauré exactement selon l'offre du projet), un retour arrière du front par échange de `dist` (VPS), un redéploiement de fonctions via `git worktree` sous Windows. **À répéter une fois sur dev** (restauration d'une sauvegarde de dev, puis rapprochement) avant le premier déploiement de production qui contient de l'argent.
 - **Les blocs SQL des autres guides** (communauté, boutique restreinte, promo, paniers, ledger, facturation) ont été écrits et relus à leur date ; ils n'ont pas été rejoués ici.
 - **L'état réel de la production** : cette procédure suppose, d'après les guides, que la production n'a que la vague 1 et que tout le reste de la branche est encore en attente. La capture 2.2 le confirme ou l'infirme : la lire avant de se fier au tableau 6.3.

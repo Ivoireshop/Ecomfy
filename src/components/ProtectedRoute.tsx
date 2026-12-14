@@ -1,3 +1,4 @@
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -145,7 +146,12 @@ const ProtectedRoute = ({ children, requireActiveSubscription = false }: Protect
     return <Navigate to="/complete-profile" replace />;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <AnnouncementBanner />
+      {children}
+    </>
+  );
 };
 
 export default ProtectedRoute;

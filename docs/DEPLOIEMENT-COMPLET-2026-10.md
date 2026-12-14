@@ -1,5 +1,8 @@
 # Déploiement complet des correctifs de sécurité (branche `jeanmarc`)
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Périmètre :** tous les correctifs de la branche par rapport à `main` : C1 à C8, H1 à H11, plus les corrections de la session de test du 18/10/2026 (wallet, `shops.name`, `is_founder_or_cofounder`, meta CSP).
 **Projets Supabase :** production `yfggrceynzcwklbxhgix` · dev `xfpbpxncserliskrbaim`.
 **Documents liés :** `AUDIT-PROJET-2026-10.md` (constats), `DEPLOIEMENT-PROD-2026-10.md` (vague 1, déjà en production), `DEPLOIEMENT-DEV-2026-10.md`, `KYC-REVUE-ET-DEPLOIEMENT-C4.md`, `VERIFICATION-CORRECTIFS-2026-10.md`.

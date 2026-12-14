@@ -40,7 +40,7 @@ RLS sur le modèle de `20261107100000_subscription_plans_settings.sql` : lecture
 - ajouter, modifier, activer, désactiver une devise (possible même interrupteur coupé, pour préparer avant d'activer) ;
 - date de dernière mise à jour, alerte si un taux variable a plus de 7 jours ;
 - aperçu « 10 000 FCFA ≈ … » avant enregistrement ;
-- bouton « Proposer le taux du jour » : lit un service public gratuit (open.er-api.com, conditions d'usage et attribution à vérifier), préremplit le champ, le fondateur valide. Ajouter le domaine au `connect-src` de `public/.htaccess` et `vercel.json`.
+- bouton « Proposer le taux du jour » : lit un service public gratuit (open.er-api.com, conditions d'usage et attribution à vérifier), préremplit le champ, le fondateur valide. Ajouter le domaine au `connect-src` de `public/.htaccess` (`vercel.json` n'est plus utilisé en prod depuis le 14/12/2026).
 
 ## 3. Boutique (acheteur)
 - `src/lib/displayCurrency.ts` : fonctions pures de conversion et de format (`Intl.NumberFormat`), réutilisant `toFcfa` de `src/lib/shopFinance.ts` si un produit n'est pas en XOF (sans parité connue : aucune conversion affichée).

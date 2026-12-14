@@ -1,5 +1,8 @@
 # Déploiement en production : vague 1 (12 et 13 octobre 2026)
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Projet de production :** `yfggrceynzcwklbxhgix` · **Dev :** `xfpbpxncserliskrbaim`
 **Périmètre :** C2, C3, C7, C8, H2, H11 (voir `AUDIT-PROJET-2026-10.md`). Ecomfy Pay (C1, C4, C5) est la **vague 2**, non déployée, bloquée (section 7).
 **Documents liés :** [`SECURITY-HOTFIX-2026-10.md`](SECURITY-HOTFIX-2026-10.md), [`DEPLOIEMENT-DEV-2026-10.md`](DEPLOIEMENT-DEV-2026-10.md), [`VERIFICATION-CORRECTIFS-2026-10.md`](VERIFICATION-CORRECTIFS-2026-10.md), [`KYC-REVUE-ET-DEPLOIEMENT-C4.md`](KYC-REVUE-ET-DEPLOIEMENT-C4.md).

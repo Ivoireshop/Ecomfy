@@ -12,7 +12,7 @@ Jamais `supabase db push`. Appliquer les fichiers un par un.
    ```
 2. Migrations : `20261208090000_withdrawals_xof_only.sql`, puis `20261208100000_display_currencies.sql`.
 3. Edge Functions : `ecomfy-pay-initiate`, `ecomfy-pay-withdraw`.
-4. Front, avec `.htaccess` / `vercel.json` (ajout de `https://open.er-api.com` à `connect-src`).
+4. Front (VPS, voir [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md)), avec `public/.htaccess` (ajout de `https://open.er-api.com` à `connect-src`).
 
 La fonctionnalité arrive **coupée**. Pour l'ouvrir : tableau de bord fondateur, onglet « Devises », saisir le taux USD, activer.
 

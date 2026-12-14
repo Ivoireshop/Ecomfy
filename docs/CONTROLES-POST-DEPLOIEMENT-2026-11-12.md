@@ -1,5 +1,8 @@
 # Contrôles après le déploiement du 12/11/2026
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Déployé en production :** 3 migrations, 70 Edge Functions, front (PR #12, `main` = `c2e4fa1`).
 **À faire par :** la personne qui a déployé, dans l'ordre. Cocher au fur et à mesure et noter l'heure et le résultat dans le journal (section 9).
 

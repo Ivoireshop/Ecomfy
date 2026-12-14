@@ -34,12 +34,14 @@ import {
   BarChart3,
   Crown,
   AlertTriangle,
-  Coins
+  Coins,
+  Megaphone
 } from "lucide-react";
 import PromoCodeManager from "./PromoCodeManager";
 import { FounderManager } from "@/components/founder/FounderManager";
 import { FounderAffiliateAdmin } from "@/components/founder/FounderAffiliateAdmin";
 import { FounderWithdrawalsPanel } from "@/components/founder/FounderWithdrawalsPanel";
+import { FounderAnnouncementsPanel } from "@/components/founder/FounderAnnouncementsPanel";
 import { FounderCurrenciesPanel } from "@/components/founder/FounderCurrenciesPanel";
 import { FounderAcademyPanel } from "@/components/founder/FounderAcademyPanel";
 import { Session } from "@supabase/supabase-js";
@@ -969,6 +971,10 @@ const FounderDashboard = () => {
               <Coins className="h-4 w-4" />
               <span>Devises</span>
             </TabsTrigger>
+            <TabsTrigger value="announcements" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
+              <Megaphone className="h-4 w-4" />
+              <span>Annonces</span>
+            </TabsTrigger>
             <TabsTrigger value="academy" className="rounded-xl text-xs font-bold gap-1.5 data-[state=active]:bg-[#0E7C66] data-[state=active]:text-white">
               <GraduationCap className="h-4 w-4" />
               <span>Académie</span>
@@ -1163,6 +1169,10 @@ const FounderDashboard = () => {
 
           <TabsContent value="currencies" className="mt-6">
             <FounderCurrenciesPanel />
+          </TabsContent>
+
+          <TabsContent value="announcements" className="mt-6">
+            <FounderAnnouncementsPanel />
           </TabsContent>
 
           <TabsContent value="academy" className="mt-6">
