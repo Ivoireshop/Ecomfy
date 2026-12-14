@@ -33,15 +33,13 @@ export function currencyForTimeZone(timeZone: string | null | undefined): string
   return null;
 }
 
-/** Devise à afficher, ou null pour le FCFA seul. Un choix explicite de l'acheteur l'emporte sur le fuseau. */
+/** Devise à afficher d'après le pays de l'acheteur (fuseau horaire), ou null pour le FCFA seul. Aucun choix manuel. */
 export function pickCurrency(
-  stored: string | null,
   timeZone: string | null | undefined,
   available: DisplayCurrency[],
 ): DisplayCurrency | null {
-  if (stored === REFERENCE_CODE) return null;
-  const find = (code: string | null) => available.find((c) => c.code === code) ?? null;
-  return find(stored) ?? find(currencyForTimeZone(timeZone));
+  const code = currencyForTimeZone(timeZone);
+  return available.find((c) => c.code === code) ?? null;
 }
 
 /** Au centime supérieur. La marge évite qu'un montant juste (1 000,00) passe à 1 000,01 à cause des flottants. */

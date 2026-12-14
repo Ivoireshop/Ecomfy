@@ -54,7 +54,6 @@ import { ecomfyPayApi } from "@/lib/ecomfyPay";
 import { createPublicOrder } from "@/services/publicOrderService";
 import { PromoCodeField, type AppliedPromo } from "@/components/shop/PromoCodeField";
 import { Price, CurrencyNotice } from "@/components/currency/ConvertedPrice";
-import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 // Non-critical, below-the-fold widgets. Loaded only after the LCP image and
 // the "Commander maintenant" button are interactive — keeps the initial JS
@@ -1548,7 +1547,6 @@ const ProductView = () => {
             checkoutContent={isModalCheckout ? undefined : checkoutContent}
           />
         </Suspense>
-        <CurrencySelector className="fixed right-3 top-3 z-50 shadow-lg" />
         <ShopReviewBar themeConfig={themeConfig} placement="below" />
         {globalOverlays}
       </>
@@ -1830,7 +1828,6 @@ const ProductView = () => {
                   <Price amount={product.compare_at_price}>{formatPrice(product.compare_at_price)} FCFA</Price>
                 </span>
               )}
-              <CurrencySelector className="ml-auto mb-1" />
             </div>
 
             {/* Ordered movable blocks */}

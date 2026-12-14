@@ -33,15 +33,13 @@ describe("convertedLabel", () => {
 
 describe("choix de la devise", () => {
   it("reste en FCFA à Abidjan et propose l'euro à Paris", () => {
-    expect(pickCurrency(null, "Africa/Abidjan", [eur, usd])).toBeNull();
-    expect(pickCurrency(null, "Europe/Paris", [eur, usd])).toBe(eur);
+    expect(pickCurrency("Africa/Abidjan", [eur, usd])).toBeNull();
+    expect(pickCurrency("Europe/Paris", [eur, usd])).toBe(eur);
     expect(currencyForTimeZone("America/Chicago")).toBe("USD");
   });
-  it("respecte le choix de l'acheteur et ignore une devise désactivée", () => {
-    expect(pickCurrency("XOF", "Europe/Paris", [eur])).toBeNull();
-    expect(pickCurrency("USD", "Africa/Abidjan", [eur, usd])).toBe(usd);
-    expect(pickCurrency("USD", "Europe/Paris", [eur])).toBe(eur);
-    expect(pickCurrency("EUR", "Europe/Paris", [])).toBeNull();
+  it("ignore une devise désactivée ou un pays sans devise active", () => {
+    expect(pickCurrency("America/Chicago", [eur])).toBeNull();
+    expect(pickCurrency("Europe/Paris", [])).toBeNull();
   });
 });
 

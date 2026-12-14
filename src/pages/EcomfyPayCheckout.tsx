@@ -21,7 +21,6 @@ import {
   CreditCard,
 } from "lucide-react";
 import { Price, CurrencyNotice } from "@/components/currency/ConvertedPrice";
-import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 export default function EcomfyPayCheckout() {
   const { linkKey } = useParams<{ linkKey: string }>();
@@ -274,9 +273,6 @@ export default function EcomfyPayCheckout() {
                 <span className="text-xl font-black text-[#0E7C66]">
                   <Price amount={finalTotal}>{formatPrice(finalTotal)} FCFA</Price>
                 </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <CurrencySelector />
               </div>
               <CurrencyNotice amount={finalTotal} />
             </div>
