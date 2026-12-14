@@ -2,17 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchVisitorCountry, normalizeCountry } from "./geoCountry";
 
 const store = new Map<string, string>();
-vi.stubGlobal("localStorage", {
+const memoryStorage = {
   getItem: (k: string) => store.get(k) ?? null,
   setItem: (k: string, v: string) => void store.set(k, v),
-});
+};
+vi.stubGlobal("sessionStorage", memoryStorage);
 const reply = (ok: boolean, header: string | null) =>
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok, headers: { get: () => header } })));
 
 afterEach(() => {
   store.clear();
   vi.unstubAllGlobals();
-  vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+  vi.stubGlobal("sessionStorage", memoryStorage);
 });
 
 describe("normalizeCountry", () => {
@@ -23,7 +24,7 @@ describe("normalizeCountry", () => {
 });
 
 describe("fetchVisitorCountry", () => {
-  it("lit l'en-tête posé par Apache puis le garde en cache", async () => {
+  it("lit l'en-tête posé par Apache puis le garde pour la session", async () => {
     reply(true, "fr");
     expect(await fetchVisitorCountry()).toBe("FR");
     reply(true, "US");
