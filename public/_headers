@@ -23,6 +23,10 @@
 /sw.js
   Cache-Control: no-cache
 
+# Fichier de secours des annonces (modifié à la main sur le VPS) : jamais en cache
+/announcement.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
 # Manifests / icons
 /manifest.webmanifest
   Cache-Control: public, max-age=3600
