@@ -29,6 +29,14 @@ DirectoryIndex index.html
     Header set Pragma "no-cache"
     Header set Expires "0"
   </FilesMatch>
+
+  # Pays du visiteur pour les devises d'affichage : mod_maxminddb (déclaré dans le vhost, voir
+  # docs/DEPLOIEMENT-PAYS-APACHE-MAXMIND-2026-12.md) pose MM_COUNTRY_CODE ; sans le module, l'en-tête est absent
+  # et le front se rabat sur le fuseau horaire. Réponse propre à chaque visiteur : jamais en cache.
+  <FilesMatch "^geo\.txt$">
+    Header set X-Geo-Country "%{MM_COUNTRY_CODE}e" env=MM_COUNTRY_CODE
+    Header set Cache-Control "private, no-store"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_rewrite.c>

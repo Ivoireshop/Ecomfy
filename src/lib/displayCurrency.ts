@@ -33,12 +33,34 @@ export function currencyForTimeZone(timeZone: string | null | undefined): string
   return null;
 }
 
-/** Devise à afficher d'après le pays de l'acheteur (fuseau horaire), ou null pour le FCFA seul. Aucun choix manuel. */
+const EURO_COUNTRIES = new Set([
+  "AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES",
+  "MC", "SM", "VA", "AD",
+]);
+
+/** Devise probable d'après le code pays ISO (« FR »), ou null : FCFA seul (UEMOA, autres pays sans devise gérée). */
+export function currencyForCountry(country: string | null | undefined): string | null {
+  const code = String(country ?? "").trim().toUpperCase();
+  if (EURO_COUNTRIES.has(code)) return "EUR";
+  if (code === "US") return "USD";
+  if (code === "CA") return "CAD";
+  if (code === "GB") return "GBP";
+  if (code === "CH" || code === "LI") return "CHF";
+  return null;
+}
+
+const isCountryCode = (value: string | null | undefined): value is string => /^[A-Za-z]{2}$/.test(value ?? "");
+
+/**
+ * Devise à afficher, ou null pour le FCFA seul. Le pays (déduit de l'IP par le serveur) l'emporte ; sans pays connu,
+ * le fuseau horaire sert de repli. Aucun choix manuel.
+ */
 export function pickCurrency(
   timeZone: string | null | undefined,
   available: DisplayCurrency[],
+  country?: string | null,
 ): DisplayCurrency | null {
-  const code = currencyForTimeZone(timeZone);
+  const code = isCountryCode(country) ? currencyForCountry(country) : currencyForTimeZone(timeZone);
   return available.find((c) => c.code === code) ?? null;
 }
 

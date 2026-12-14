@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isXofCurrency } from "../../supabase/functions/_shared/pricing";
 import {
-  convertedLabel, currencyForTimeZone, formatXof, isRateStale, parseRate, pickCurrency, rateFromXofBase, type DisplayCurrency,
+  convertedLabel, currencyForCountry, currencyForTimeZone, formatXof, isRateStale, parseRate, pickCurrency, rateFromXofBase, type DisplayCurrency,
 } from "./displayCurrency";
 
 const eur: DisplayCurrency = { code: "EUR", label: "Euro", xofPerUnit: 655.957 };
@@ -40,6 +40,23 @@ describe("choix de la devise", () => {
   it("ignore une devise désactivée ou un pays sans devise active", () => {
     expect(pickCurrency("America/Chicago", [eur])).toBeNull();
     expect(pickCurrency("Europe/Paris", [])).toBeNull();
+  });
+});
+
+describe("devise d'après le pays", () => {
+  it("associe les pays aux devises gérées et laisse le FCFA ailleurs", () => {
+    expect(currencyForCountry("fr")).toBe("EUR");
+    expect(currencyForCountry("BG")).toBe("EUR");
+    expect(currencyForCountry("US")).toBe("USD");
+    expect(currencyForCountry("GB")).toBe("GBP");
+    for (const none of ["CI", "SN", "NG", "", null, undefined]) expect(currencyForCountry(none)).toBeNull();
+  });
+  it("le pays l'emporte sur le fuseau, le fuseau sert de repli", () => {
+    expect(pickCurrency("Africa/Abidjan", [eur, usd], "FR")).toBe(eur);
+    expect(pickCurrency("Europe/Paris", [eur, usd], "CI")).toBeNull();
+    expect(pickCurrency("Europe/Paris", [eur, usd], null)).toBe(eur);
+    expect(pickCurrency("Europe/Paris", [eur, usd], "???")).toBe(eur);
+    expect(pickCurrency("Africa/Abidjan", [eur], "US")).toBeNull();
   });
 });
 
