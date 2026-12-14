@@ -1,5 +1,8 @@
 # Déploiement de `jeanmarc` vers `main` (production), guide complet
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Date :** 25/10/2026 · **Projet prod :** `yfggrceynzcwklbxhgix` · **Dev :** `xfpbpxncserliskrbaim`
 **Branche :** `jeanmarc` (contient `origin/main` et `hotfix/abonnement-commission` depuis la fusion `7f61ea9`) · **Base :** `origin/main` = `ae858ff` (PR #3, 19/10/2026).
 **Périmètre :** 37 commits, 213 fichiers, **24 migrations**, **24 Edge Functions**, le front, l'outillage (CI, vitest). Tout ce qui est en production aujourd'hui (vagues de sécurité 1 et 2 : C1 à C8, H1 à H11) n'est **pas** redéployé ici.

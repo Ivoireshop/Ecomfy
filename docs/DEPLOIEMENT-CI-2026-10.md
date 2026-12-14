@@ -18,8 +18,8 @@ Les montées de version restent dans la plage `^` déjà déclarée dans `packag
 
 ## 2. Déploiement en production
 
-1. **Front (Vercel).** Déployer la branche comme d'habitude. Seul changement visible : les dépendances ci-dessus.
-2. **Contrôler l'installation Vercel.** Le dépôt contient `package-lock.json` (à jour) mais aussi `bun.lock` et `bun.lockb` (anciens, de juillet 2026 et novembre 2025). Dans le journal de build Vercel, vérifier la commande d'installation : si Vercel installe avec **bun**, il suit ces anciens verrous et les versions vulnérables restent en place. Dans ce cas, supprimer `bun.lock` et `bun.lockb` du dépôt (ou les régénérer), afin que `npm` soit le seul gestionnaire.
+1. **Front (VPS).** Déployer comme d'habitude (voir [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md)). Seul changement visible : les dépendances ci-dessus.
+2. **Contrôler l'installation (`npm ci` sur le VPS).** Le dépôt contient `package-lock.json` (à jour) mais aussi `bun.lock` et `bun.lockb` (anciens, de juillet 2026 et novembre 2025). Le VPS construit avec `npm ci`, qui suit `package-lock.json` : ce point ne concerne plus que d'éventuels outils qui installeraient avec **bun** ; il suit ces anciens verrous et les versions vulnérables restent en place. Dans ce cas, supprimer `bun.lock` et `bun.lockb` du dépôt (ou les régénérer), afin que `npm` soit le seul gestionnaire.
 3. **Rien à faire côté Supabase.** Pas de `functions deploy`, pas de SQL.
 4. **Vérifier après déploiement** : l'application charge, un texte riche issu d'un utilisateur (description de produit, message de communauté) s'affiche encore (DOMPurify), et le journal de build ne signale aucune erreur.
 
@@ -117,4 +117,4 @@ Les autres erreurs de la baseline sont en grande partie des écarts avec les typ
 
 ## 5. Retour arrière
 
-Aucun état serveur n'est touché. Pour revenir en arrière : redéployer le build précédent sur Vercel. La CI se désactive en supprimant `.github/workflows/ci.yml` ou en retirant le bloc `push`.
+Aucun état serveur n'est touché. Pour revenir en arrière : remettre le `dist` précédent sur le VPS. La CI se désactive en supprimant `.github/workflows/ci.yml` ou en retirant le bloc `push`.

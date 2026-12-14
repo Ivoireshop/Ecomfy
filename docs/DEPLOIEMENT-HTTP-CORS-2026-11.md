@@ -1,5 +1,8 @@
 # Déploiement — Page 404, CORS et codes HTTP (M3) — 11/11/2026
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Branche :** `jeanmarc` · **Migration :** aucune · **État :** testé en unitaire (vitest 308/308, `deno check` de toutes les fonctions) ; **non déployé** (ni dev ni prod), **non testé dans un navigateur**, non commité.
 **Règle :** contrôler `cat supabase/.temp/linked-project.json` avant tout `functions deploy` (le lien du CLI change de projet).
 

@@ -1,5 +1,8 @@
 # Déploiement — tout ce qui reste à passer en production (01/11/2026, mis à jour le 03/11/2026)
 
+> **Mise à jour du 14/12/2026 :** le front de production n'est plus sur Vercel mais sur le VPS (Supabase reste en cloud). Pour tout ce qui touche au front (mise en ligne, retour arrière, variables, CSP), suivre [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). Les mentions de Vercel ci-dessous sont historiques.
+
+
 **Projet prod :** `yfggrceynzcwklbxhgix` · **Dev :** `xfpbpxncserliskrbaim` · **Branche :** `jeanmarc` (code : `0f477ab`, 03/11/2026 ; le §1 à §9 a été écrit à `a522603`) · **Éditeur SQL :** Dashboard prod → SQL Editor. **Ne jamais utiliser `supabase db push`** (l'historique de migrations de la prod s'arrête à `20261018130000` : les migrations du 19 au 25/10 ont été appliquées à la main le 27/10, le CLI les croirait manquantes).
 
 Ce document remplace la liste dispersée dans les guides précédents. Il a été établi le 01/11/2026 en comparant `origin/main`, `jeanmarc` et l'état réel de la prod (lecture seule). Il renvoie aux guides détaillés au lieu de les recopier, sauf quand la prod a changé depuis.
