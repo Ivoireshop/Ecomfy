@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { trackShopVisit } from "@/lib/trackShopVisit";
 import { isCustomShopHostname } from "@/lib/leanShopPath";
 import { SmartVariantSelector } from "@/components/shop/SmartVariantSelector";
 import { cleanSelectedVariants, missingVariantGroups, usableVariantGroups } from "@/lib/productVariants";
@@ -462,15 +463,13 @@ const ShopView = () => {
           sid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
           sessionStorage.setItem("vp_visit_session", sid);
         }
-        supabase.functions.invoke("track-shop-visit", {
-          body: {
-            shop_id: shopData.id,
-            session_id: sid,
-            referrer: document.referrer,
-            page_path: window.location.pathname,
-            url_search: window.location.search
-          }
-        }).then(() => {}, () => {});
+        trackShopVisit({
+          shop_id: shopData.id,
+          session_id: sid,
+          referrer: document.referrer,
+          page_path: window.location.pathname,
+          url_search: window.location.search
+        });
       } catch {}
     }
 
