@@ -5,7 +5,6 @@
 const URL = "/geo.txt";
 const HEADER = "x-geo-country";
 const CACHE_KEY = "ecomfy-geo-country";
-const CACHE_MS = 24 * 3600 * 1000;
 const TIMEOUT_MS = 1500;
 
 /** Code pays ISO sur deux lettres en majuscules, ou null. « ZZ »/« XX » (inconnu) comptent pour rien. */
@@ -14,33 +13,32 @@ export function normalizeCountry(value: string | null | undefined): string | nul
   return /^[A-Z]{2}$/.test(code) && code !== "ZZ" && code !== "XX" ? code : null;
 }
 
-function readCache(now: number): string | null | undefined {
+// Cache de session (sessionStorage) : le pays vaut pour l'onglet ouvert, une nouvelle visite le relit. Un changement
+// de pays (déplacement, VPN) n'est ainsi jamais ignoré plus longtemps que la session.
+function readCache(): string | null {
   try {
-    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
-    if (raw && typeof raw.at === "number" && now - raw.at < CACHE_MS) return normalizeCountry(raw.country);
+    return normalizeCountry(sessionStorage.getItem(CACHE_KEY));
   } catch {
-    /* cache illisible : on redemande */
+    return null;
   }
-  return undefined;
 }
 
-function writeCache(country: string | null, now: number) {
+function writeCache(country: string) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ country, at: now }));
+    sessionStorage.setItem(CACHE_KEY, country);
   } catch {
     /* stockage indisponible : un appel par page */
   }
 }
 
 export async function fetchVisitorCountry(): Promise<string | null> {
-  const now = Date.now();
-  const cached = readCache(now);
-  if (cached !== undefined) return cached;
+  const cached = readCache();
+  if (cached) return cached;
   try {
     const response = await fetch(URL, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
     const country = response.ok ? normalizeCountry(response.headers.get(HEADER)) : null;
     // Un échec n'est pas mis en cache : le prochain chargement réessaie.
-    if (country) writeCache(country, now);
+    if (country) writeCache(country);
     return country;
   } catch {
     return null;
