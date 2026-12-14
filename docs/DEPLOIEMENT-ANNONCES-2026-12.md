@@ -25,4 +25,7 @@ Champs : `kind` (info, maintenance, incident, success), `link_url` (http/https),
 ## Limites connues
 - Si la base répond mais est vide, le fichier de secours n'est pas lu (volontaire, pour ne pas afficher une vieille annonce).
 - Titre et message sont dans une seule langue (pas de traduction par annonce).
-- Migration non testée sur base jetable (Docker absent sur ce poste) ni recette navigateur faite.
+- Migration appliquée sur la dev (14/12) et recette Chrome faite : création, aperçu, priorité de l'incident, compteur, fermeture mémorisée,
+  arrêt, suppression, bandeau de secours. Non testé : une vraie panne Supabase (simulée seulement) et le rejeu de la migration sur base
+  jetable (Docker absent sur le poste).
+- Un utilisateur déjà connecté voit une nouvelle annonce au prochain rechargement, au retour sur l'onglet, ou au bout de 5 minutes.
