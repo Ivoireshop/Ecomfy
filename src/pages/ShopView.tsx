@@ -38,7 +38,6 @@ import { readableTextOn } from "@/lib/productAppearance";
 import { ShopThemeRenderer } from "@/lib/shopThemes/ShopThemeRenderer";
 import { HomepageRenderer } from "@/components/shop/HomepageBuilder/HomepageRenderer";
 import { Price, XofOnly, CurrencyNotice } from "@/components/currency/ConvertedPrice";
-import { CurrencySelector } from "@/components/currency/CurrencySelector";
 
 // Heavy, non-critical widgets — load only after the shop hero/products grid is
 // visible so the LCP and "Commander" button are not blocked by extra JS.
@@ -1395,7 +1394,6 @@ const ShopView = () => {
           products={products}
           customSettings={themeConfig?.custom_settings}
         />
-        <CurrencySelector className="fixed bottom-4 left-4 z-50 shadow-lg" />
       </>
     );
   }
@@ -1512,7 +1510,6 @@ const ShopView = () => {
             {enabledLanguages.length > 1 && (
               <ShopLanguageSelector value={shopLang} onChange={handleLangChange} enabled={enabledLanguages} />
             )}
-            <CurrencySelector />
             {shop.whatsapp_number && (
               <a href={`https://wa.me/${shop.whatsapp_number.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="hidden sm:flex">
                 <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-gray-50 hover:bg-green-50 hover:text-green-600 transition-colors">
