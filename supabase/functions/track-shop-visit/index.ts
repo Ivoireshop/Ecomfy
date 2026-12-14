@@ -30,6 +30,10 @@ serveCors("public", async (req) => {
   try {
     const body = await req.json();
     const { shop_id, product_id, session_id, referrer, page_path, url_search } = body || {};
+    // Pays transmis par le front (lu par Apache/MaxMind) : Supabase ne fournit aucun en-tête de pays à la fonction.
+    const bodyCountry = typeof body?.visitor_country === "string" && /^[A-Za-z]{2}$/.test(body.visitor_country)
+      ? body.visitor_country.toUpperCase()
+      : null;
     
     if (!shop_id) return fail("Missing shop_id", 400);
 
@@ -40,7 +44,7 @@ serveCors("public", async (req) => {
 
     const visitor_ip = pickIp(req) || "unknown";
     // cf-ipcountry is provided by Cloudflare (used by Supabase edge functions)
-    const visitor_country = req.headers.get("cf-ipcountry") || req.headers.get("x-vercel-ip-country") || "Unknown";
+    const visitor_country = req.headers.get("cf-ipcountry") || req.headers.get("x-vercel-ip-country") || bodyCountry || "Unknown";
     const visitor_city = req.headers.get("cf-ipcity") || req.headers.get("x-vercel-ip-city") || "Unknown";
     const user_agent = req.headers.get("user-agent") || "unknown";
     

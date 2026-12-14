@@ -2,6 +2,7 @@ import { priceLine } from "@/lib/bundlePricing";
 import { useEffect, useMemo, useState, useRef, lazy, Suspense, type CSSProperties } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { trackShopVisit } from "@/lib/trackShopVisit";
 const LazyThemeRenderer = lazy(() => import("@/lib/productThemes/ThemeRenderer"));
 import { isKnownTheme } from "@/lib/productThemes/registry";
 import { thumbUrl, heroImageWidth, HERO_IMAGE_QUALITY } from "@/lib/imageUrl";
@@ -380,7 +381,7 @@ const ProductView = () => {
                   sid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
                   sessionStorage.setItem("vp_visit_session", sid);
                 }
-                supabase.functions.invoke("track-shop-visit", { body: { shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search } }).then(() => {}, () => {});
+                trackShopVisit({ shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search });
               } catch {}
 
               try {
@@ -430,7 +431,7 @@ const ProductView = () => {
                 sid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
                 sessionStorage.setItem("vp_visit_session", sid);
               }
-              supabase.functions.invoke("track-shop-visit", { body: { shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search } }).then(() => {}, () => {});
+              trackShopVisit({ shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search });
             } catch {}
             try {
               const iconHref = String(shopData.favicon_url || shopData.logo_url || "/favicon.png");
@@ -552,7 +553,7 @@ const ProductView = () => {
             sid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
             sessionStorage.setItem("vp_visit_session", sid);
           }
-          supabase.functions.invoke("track-shop-visit", { body: { shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search } }).then(() => {}, () => {});
+          trackShopVisit({ shop_id: shopData.id, product_id: productData.id, session_id: sid, referrer: document.referrer, page_path: window.location.pathname, url_search: window.location.search });
         } catch {}
       }
 
