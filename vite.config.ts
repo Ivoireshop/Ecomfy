@@ -106,7 +106,9 @@ export default defineConfig(({ command, mode }) => {
       manifest: false, // We're using the existing manifest.webmanifest in public/
       injectManifest: {
         maximumFileSizeToCacheInBytes: 5000000,
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff2,ttf,eot,json}']
+        globPatterns: ['**/*.{js,css,ico,png,svg,woff2,ttf,eot,json}'],
+        // Secours des annonces : édité à la main sur le serveur pendant une panne, jamais servi depuis le précache.
+        globIgnores: ['announcement.json']
       },
       devOptions: {
         enabled: false,
