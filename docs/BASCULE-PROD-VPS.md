@@ -1,5 +1,7 @@
 # Bascule de la prod : Supabase Cloud → Supabase auto-hébergé sur VPS
 
+> **Mise à jour du 23/12/2026 : bascule FAITE.** Le cloud a été arrêté définitivement ; la pile de test du VPS (`supabase.ecomfy.cloud`) est devenue la prod. Déroulé, problèmes rencontrés et restes à faire (dont la sauvegarde de nuit) : [`BASCULE-PROD-VPS-JOURNAL-2026-12-23.md`](BASCULE-PROD-VPS-JOURNAL-2026-12-23.md). Le plan ci-dessous est conservé pour mémoire.
+
 > **Mise à jour du 14/12/2026 :** le front de production est déjà sur le VPS (Apache, `dist/`), plus sur Vercel ; Supabase reste en cloud. Les mentions « front sur Vercel », « variables Vercel » et « redéploiement Vercel » ci-dessous sont périmées : voir [`DEPLOIEMENT-FRONT-VPS.md`](DEPLOIEMENT-FRONT-VPS.md). La bascule de Supabase lui-même reste à faire.
 
 

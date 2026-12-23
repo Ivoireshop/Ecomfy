@@ -1,0 +1,14 @@
+# Page de maintenance (bascule Supabase cloud -> VPS, 23/12/2026).
+# Toute requête reçoit un 503 avec index.html, sauf la page elle-même, ses images et sw.js.
+Options -Indexes
+ErrorDocument 503 /index.html
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store, max-age=0"
+  Header always set Retry-After "3600"
+  Header always set X-Robots-Tag "noindex"
+</IfModule>
+
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/(index\.html|sw\.js|favicon\.png|ecomfy-logo\.png)$
+RewriteRule ^ - [R=503,L]

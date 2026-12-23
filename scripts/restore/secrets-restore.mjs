@@ -4,6 +4,7 @@
 //   node scripts/restore/secrets-restore.mjs vault <secrets.enc>      env VPS_DB_URL, VPS_INTERNAL_URL (défaut http://api-gw:8000)
 //   node scripts/restore/secrets-restore.mjs cron <extras.json>       env VPS_DB_URL
 //   node scripts/restore/secrets-restore.mjs edge-env <secrets.enc>   écrit functions.env sur la SORTIE STANDARD (à envoyer par ssh)
+//   node scripts/restore/secrets-restore.mjs auth-show <secrets.enc>  réglages Auth du cloud et secrets citant supabase.co, SANS aucune valeur secrète
 // Tous : BACKUP_PASSPHRASE (secrets.enc seulement).
 // REPETITION=1 : secrets du Vault remplacés par une valeur factice, tâches cron recréées inactives.
 import { spawnSync } from 'node:child_process'
@@ -12,7 +13,7 @@ import { readFileSync } from 'node:fs'
 
 const [mode, file] = process.argv.slice(2)
 const { BACKUP_PASSPHRASE, VPS_DB_URL, VPS_INTERNAL_URL = 'http://api-gw:8000', REPETITION } = process.env
-if (!['check', 'vault', 'cron', 'edge-env'].includes(mode) || !file) throw new Error('Usage : secrets-restore.mjs check|vault|cron|edge-env <fichier>')
+if (!['check', 'vault', 'cron', 'edge-env', 'auth-show'].includes(mode) || !file) throw new Error('Usage : secrets-restore.mjs check|vault|cron|edge-env|auth-show <fichier>')
 
 // Même format que scripts/backup/secrets.mjs (ECOMFY1 + sel + IV + tag + données, AES-256-GCM, scrypt).
 function decrypt(buf) {
@@ -42,6 +43,21 @@ if (mode === 'check') {
   console.log(`Vault : ${r.vault.length} (${r.vault.map((v) => v.name).join(', ')})`)
   console.log(`Edge Functions : ${r.edge_secret_names.length} secrets, ${r.edge_secret_names.length - missing.length} valeurs présentes`)
   if (missing.length) console.log(`  SANS VALEUR (à saisir à la main) : ${missing.join(', ')}`)
+} else if (mode === 'auth-show') {
+  // Lecture seule, rien de secret à l'écran : pour préparer le .env de la pile du VPS.
+  const r = JSON.parse(decrypt(readFileSync(file)))
+  const a = r.config?.['config/auth']
+  if (!a || a.erreur) throw new Error(`Réglages Auth absents de la sauvegarde (${a?.erreur ?? 'pas de jeton'})`)
+  const secret = /pass|secret|key|token|private/i
+  const keys = Object.keys(a).filter((k) => /^(site_url|uri_allow_list|jwt_exp|disable_signup|mailer_|smtp_|external_(email|phone|google|anonymous)|hook_|sms_provider|security_|rate_limit_email)/.test(k)).sort()
+  for (const k of keys) {
+    const v = a[k]
+    if (v === null || v === '' || v === undefined) continue
+    if (secret.test(k) && typeof v === 'string') console.log(`${k} = <présent, ${v.length} car.${/\*{3,}/.test(v) ? ', MASQUÉ par Supabase' : ''}>`)
+    else console.log(`${k} = ${typeof v === 'string' && v.length > 160 && k !== 'uri_allow_list' ? v.slice(0, 160) + '…' : JSON.stringify(v)}`)
+  }
+  const cites = Object.entries(r.edge_secrets ?? {}).filter(([, v]) => /supabase\.co/.test(String(v))).map(([k]) => k)
+  console.log(`Secrets des Edge Functions citant supabase.co : ${cites.length ? cites.join(', ') : 'aucun'}`)
 } else if (mode === 'vault') {
   const r = JSON.parse(decrypt(readFileSync(file)))
   const stmts = ['delete from vault.secrets;']
@@ -81,8 +97,11 @@ if (mode === 'check') {
   const lines = []
   for (const [k, v] of Object.entries(vals)) {
     if (k.startsWith('SUPABASE_')) continue            // fournis par la pile du VPS (URL, clés, base)
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { console.error(`nom de variable invalide, ignoré : ${k}`); continue }
     if (/[\r\n]/.test(v)) { console.error(`valeur multiligne ignorée : ${k}`); continue }
-    lines.push(`${k}=${v}`)
+    // Docker Compose interprète les env_file (espaces, #, guillemets, $VAR) : entre apostrophes, la valeur est littérale.
+    if (v.includes("'")) { console.error(`valeur avec apostrophe, à saisir à la main : ${k}`); continue }
+    lines.push(`${k}='${v}'`)
   }
   const cron = r.vault.find((v) => v.name === 'cron_secret')?.secret
   if (cron && vals.CRON_SECRET && cron !== vals.CRON_SECRET) console.error('ATTENTION : CRON_SECRET des fonctions différent du cron_secret du Vault')
