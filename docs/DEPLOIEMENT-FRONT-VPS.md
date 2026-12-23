@@ -1,5 +1,7 @@
 # Déploiement du front de production (VPS)
 
+> **Mise à jour du 23/12/2026 :** le projet Supabase cloud `yfggrceynzcwklbxhgix` est arrêté définitivement. La prod utilise le Supabase auto-hébergé `https://supabase.ecomfy.cloud`. Le build refuse toute autre `VITE_SUPABASE_URL` ([vite.config.ts](../vite.config.ts)). Les mentions du cloud ci-dessous (éditeur SQL, `--project-ref`) sont périmées.
+
 **Depuis le 14/12/2026, le front de production n'est plus sur Vercel.** Il est servi par Apache sur le VPS ; Supabase reste en cloud (`yfggrceynzcwklbxhgix`). Les guides plus anciens qui parlent de Vercel (« fusion = déploiement », *Instant Rollback*, variables Vercel) sont périmés pour cette partie ; le reste de leur contenu (migrations, fonctions) reste valable.
 
 ## 1. Où et comment
@@ -9,7 +11,7 @@
 | Dossier du dépôt | `/var/www/ecomfy.cloud` (branche `main`) |
 | Dossier servi | `/var/www/ecomfy.cloud/dist/` (vhost `ecomfy.cloud-le-ssl.conf`) |
 | En-têtes, CSP, fallback SPA, cache | `dist/.htaccess`, issu de [`public/.htaccess`](../public/.htaccess) au build |
-| Variables de build | `.env` du VPS (non versionné) : doit pointer sur la **prod** `yfggrceynzcwklbxhgix` |
+| Variables de build | `.env` du VPS (non versionné) : `VITE_SUPABASE_URL=https://supabase.ecomfy.cloud` et `VITE_SUPABASE_PUBLISHABLE_KEY` = `ANON_KEY` du `.env` de la pile (`/opt/supabase/.env`) |
 | Propriétaire des fichiers | `www-data` |
 
 `vercel.json` n'est plus utilisé en production. Toute modification de CSP ou d'en-tête se fait dans `public/.htaccess`.
@@ -27,7 +29,7 @@
 cd /var/www/ecomfy.cloud
 git pull origin main
 git log --oneline -1
-grep -E "VITE_SUPABASE_URL|VITE_SUPABASE_PROJECT_ID" .env      # doit afficher yfggrceynzcwklbxhgix
+grep -E "VITE_SUPABASE_URL|VITE_SUPABASE_PROJECT_ID" .env      # doit afficher https://supabase.ecomfy.cloud
 npm ci
 npm run build -- --outDir dist-new 2>&1 | tail -15              # construit à côté : le site reste intact
 diff dist/.htaccess dist-new/.htaccess                          # aucune perte de réglage propre à la prod
