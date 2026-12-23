@@ -47,7 +47,7 @@ $token = Read-Secret 'Jeton d''acces Supabase (Entree pour passer les reglages A
 
 # La CLI ecrit en UTF-8 : sans cela, les accents sont abimes en repassant par PowerShell.
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-supabase db query --linked --project-ref $ProjectRef --agent no -o json 'select 1' | Out-Null
+supabase db query --linked --read-only --project-ref $ProjectRef --agent no -o json 'select 1' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Acces a la base impossible : lancer "supabase login".' }
 
 if ($WithEdgeSecrets) {
@@ -79,7 +79,12 @@ function Step([string]$name, [scriptblock]$action) {
 # ---------- 1. Base ----------
 $db = Join-Path $out 'db'
 function Dump([string]$file, [string[]]$extra) {
-  supabase db dump --project-ref $ProjectRef -f (Join-Path $db $file) @extra
+  # Une coupure reseau en plein dump (SSL ferme) laisserait un fichier tronque : on recommence jusqu'a 3 fois.
+  foreach ($try in 1..3) {
+    supabase db dump --project-ref $ProjectRef -f (Join-Path $db $file) @extra
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($try -lt 3) { Write-Host "Echec du dump $file (essai $try/3), nouvel essai dans 10 s..." -ForegroundColor Yellow; Start-Sleep 10 }
+  }
 }
 Step 'Roles'               { Dump 'roles.sql' @('--role-only') }
 Step 'Structure public'    { Dump 'schema_public.sql' @() }
@@ -92,7 +97,7 @@ Step 'Donnees (public, comptes, storage, migrations)' {
 }
 Step 'Files pgmq (e-mails en attente)' { Dump 'data_pgmq.sql' @('--data-only', '--use-copy', '-s', 'pgmq') }
 Step 'Taches cron, Realtime, extensions, comptes de lignes' {
-  $json = supabase db query --linked --project-ref $ProjectRef --agent no -o json --file (Join-Path $PSScriptRoot 'backup\db-extras.sql')
+  $json = supabase db query --linked --read-only --project-ref $ProjectRef --agent no -o json --file (Join-Path $PSScriptRoot 'backup\db-extras.sql')
   if ($LASTEXITCODE -eq 0) { Set-Content (Join-Path $db 'extras.json') $json -Encoding utf8 }
 }
 

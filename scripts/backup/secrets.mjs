@@ -48,7 +48,7 @@ function supabase(args, { json = false } = {}) {
 // Par l'API de gestion (session « supabase login ») : aucun mot de passe de base nécessaire.
 function vaultSecrets() {
   return supabase(
-    ['db', 'query', '--linked', '--project-ref', PROJECT_REF, '--agent', 'no', '-o', 'json', '--file', join(here, 'vault.sql')],
+    ['db', 'query', '--linked', '--yes', '--project-ref', PROJECT_REF, '--agent', 'no', '-o', 'json', '--file', join(here, 'vault.sql')],
     { json: true },
   )
 }

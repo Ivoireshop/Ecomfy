@@ -7,27 +7,24 @@ import { VitePWA } from "vite-plugin-pwa";
 // Variables indispensables au build : sans elles, src/integrations/supabase/client.ts
 // retombe silencieusement sur "dummy.supabase.co" et le site déployé ne fonctionne plus.
 const REQUIRED_ENV = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"] as const;
-// Environnement de test auto-hébergé (`npm run build:vps`, voir docs/TEST-VPS-SELFHOSTED.md).
+// Supabase auto-hébergé sur le VPS : depuis le 23/12/2026 c'est la PROD (le projet cloud est arrêté définitivement,
+// voir docs/BASCULE-PROD-VPS.md). Le mode `vps` (`npm run build:vps`) vise la même instance.
 const VPS_SUPABASE_URL = "https://supabase.ecomfy.cloud";
 
 function assertBuildEnv(mode: string) {
-  // loadEnv fusionne les fichiers .env et process.env (variables Vercel comprises).
+  // loadEnv fusionne les fichiers .env et process.env.
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const problems = REQUIRED_ENV.filter((k) => !env[k]?.trim()).map((k) => `${k} est manquante`);
   const url = env.VITE_SUPABASE_URL?.trim();
-  if (url && mode === "vps") {
-    // En mode vps, seule l'instance du VPS est acceptée : un bundle de test ne peut pas viser la prod.
-    if (url.replace(/\/+$/, "") !== VPS_SUPABASE_URL) {
-      problems.push(`En mode vps, VITE_SUPABASE_URL doit valoir ${VPS_SUPABASE_URL} : ${url}`);
-    }
-  } else if (url && !/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url)) {
-    problems.push(`VITE_SUPABASE_URL invalide : ${env.VITE_SUPABASE_URL}`);
+  if (url && mode !== "development" && url.replace(/\/+$/, "") !== VPS_SUPABASE_URL) {
+    // Un bundle construit contre l'ancien projet cloud (arrêté) serait un site mort : refusé.
+    problems.push(`VITE_SUPABASE_URL doit valoir ${VPS_SUPABASE_URL} (le projet Supabase cloud est arrêté) : ${url}`);
   }
   if (problems.length) {
     throw new Error(
       "Build interrompu, configuration Supabase incomplète :\n - " +
         problems.join("\n - ") +
-        "\nDéfinissez ces variables dans Vercel (Settings > Environment Variables) ou dans votre .env local (voir .env.example)."
+        "\nDéfinissez ces variables dans le .env du VPS (ou votre .env local, voir .env.example)."
     );
   }
 }
